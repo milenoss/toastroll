@@ -1,0 +1,29 @@
+# Runs on pull requests from forks with no secrets and a read-only token.
+# Never switch this to pull_request_target and never add secrets here: outside PR code runs in this job.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Lockfile only uses registry.npmjs.org
+        run: "! grep -E '\"resolved\": \"https?://' package-lock.json | grep -v 'https://registry.npmjs.org/'"
+      - run: npm ci
+      - run: cp wrangler.example.jsonc wrangler.jsonc
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

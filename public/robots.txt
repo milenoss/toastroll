@@ -1,0 +1,5 @@
+# Search engines and AI assistants welcome. Guest and admin pages send noindex, so they must stay crawlable.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://toastroll.com/sitemap.xml

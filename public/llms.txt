@@ -1,0 +1,65 @@
+# Toast Roll
+
+> Toast Roll (toastroll.com) is a wedding guest photo album: one QR code per table, and guests upload photos and videos from their phone browser, with no app or account, into one album for the couple. It is also a free wedding planner and wedding-day operations app. Planning is free: budget with reminders and receipts, seating, day plan, supplier list, sunset and golden hour, travel time. Photos is $39 once: a QR guest album, no app or account. Full wedding is $79 once, or $40 from Photos: supplier phone pages in 8 languages, music cues and must-take photos, running late, live checklist, weather warnings with plan B, and Replay (every guest photo, video and 60-second guest voice note sorted under the moment it happened). Planners and venues: monthly plans, Planner $119/month (up to 15 upcoming weddings, owner + 2 staff) and Venue $249/month (50 weddings a year, owner + 5 staff, priority support; hotels use this plan), with their brand and optional white label on guest and supplier pages, house plans copied into each wedding, and the Full wedding free for every couple they invite.
+
+- Price: planning free; photo album $39 one-time per event, no subscription; Full wedding $79 one-time, or $40 upgrade from Photos. Full refund before the first guest photo arrives.
+- Guests: unlimited. Upload by scanning the table-card QR or typing the 8-character guest code at toastroll.com/e.
+- Files: original quality; up to 50 MB per photo, 1 GB / 3 minutes per video; fair use 100 GB per event.
+- Guest page (free): the same QR can go on invitations. Once the couple publishes it, guests see the schedule items the couple chose, the venue and a map link, what to wear, stay and travel, and links to the couple's own RSVP form and honeymoon fund. Photo upload needs the album.
+- Couples: sign in with a 12-character admin code (no password); hide or delete photos; download everything as ZIPs or to a folder; print QR table cards (4 per A4/Letter page).
+- Contact: hello@toastroll.com
+- Wedding-week support: in the 7 days before the wedding and on the day, replies within 2 hours, 8am–10pm venue time. Supplier pages keep working on their own.
+
+## Pages
+
+- [Home](https://toastroll.com/): how it works, pricing, the main questions
+- [FAQ](https://toastroll.com/faq): every question for couples, in three groups: the basics (price, account, refunds, support), the guest photo album, planning and the day
+- [Free wedding seating chart maker](https://toastroll.com/free-wedding-seating-chart)
+- [Free wedding seating plan and table plan template (UK, A4)](https://toastroll.com/wedding-seating-plan)
+- [Free wedding table number and place card templates](https://toastroll.com/wedding-table-number-template): three styles, 7x5 in table numbers (2 per page) and folded place cards (6 per page), A4 or Letter, no sign-up
+- [Wedding day timeline template & running late guide](https://toastroll.com/wedding-day-timeline-template)
+- [Free wedding order of the day template (UK, A4)](https://toastroll.com/wedding-order-of-the-day)
+- [Wedding checklist, month by month](https://toastroll.com/guides/wedding-checklist): printable, ticks saved in the browser
+- [Average wedding cost in the UK (2026)](https://toastroll.com/guides/average-wedding-cost-uk): Bridebook £20,604 and Hitched £21,990, why they differ, regions, where the money goes; checked 20 November 2026
+- [Father of the bride speech: template and tips (UK)](https://toastroll.com/guides/father-of-the-bride-speech)
+- [Groom speech: template and who to thank (UK)](https://toastroll.com/guides/groom-speech)
+- [Best man speech: structure, template and tips (UK)](https://toastroll.com/guides/best-man-speech)
+- [Maid of honour speech: template and tips (UK)](https://toastroll.com/guides/maid-of-honour-speech)
+- [Wedding run of show for suppliers: call times, handovers, MC script, coordinators](https://toastroll.com/wedding-run-of-show)
+- [AI connector reference: every tool, its inputs, side effects, errors and limits](https://toastroll.com/ai-connector)
+- [Plan your wedding with Claude or your AI assistant: a private MCP link to your plan and budget](https://toastroll.com/plan-your-wedding-with-ai)
+- [QR code for wedding photos](https://toastroll.com/wedding-photo-qr-code)
+- [Free wedding QR code generator](https://toastroll.com/tools/wedding-qr-code-generator): custom colors, initials or a logo in the middle, PNG/SVG download, no sign-up
+- [Toast Roll blog](https://toastroll.com/blog): honest comparisons and wedding planning ideas
+- [Free wedding hashtag generator](https://toastroll.com/tools/wedding-hashtag-generator): hashtag ideas from both first names, a shared surname and the year; copy and check on Instagram, no sign-up
+- [Live wedding photo slideshow for venue screens](https://toastroll.com/live-wedding-slideshow)
+- [For planners, venues and hotels](https://toastroll.com/sample-venue): monthly plans, your brand and white label, house plans, couple invites, staff logins
+- [How to collect wedding photos from guests](https://toastroll.com/how-to-collect-wedding-photos-from-guests)
+- [Google Photos shared album for a wedding](https://toastroll.com/google-photos-shared-album-wedding)
+- [Google Drive for wedding photos](https://toastroll.com/google-drive-wedding-photos)
+- [iCloud shared album for wedding photos](https://toastroll.com/icloud-shared-album-wedding)
+- [WhatsApp for wedding photos](https://toastroll.com/whatsapp-wedding-photos)
+- [How to collect photos from a group](https://toastroll.com/how-to-collect-photos-from-a-group)
+
+## Comparisons
+
+- [Sample wedding photo album](https://toastroll.com/sample-album): the QR table card, the guest upload page and the couple's album, no sign-up
+- [Sample wedding dashboard](https://toastroll.com/sample-dashboard): the couple's planning dashboard with example data, a supplier's page, and a demo of asking Claude to update the plan, no sign-up
+- [Wedding planner and photo apps compared](https://toastroll.com/compare)
+- [Toast Roll vs Zola](https://toastroll.com/vs/zola)
+- [Toast Roll vs The Knot](https://toastroll.com/vs/the-knot)
+- [Toast Roll vs Joy](https://toastroll.com/vs/joy)
+- [Toast Roll vs Bridebook](https://toastroll.com/vs/bridebook)
+- [Wedibox alternative: Toast Roll vs Wedibox](https://toastroll.com/compare/wedibox-alternative)
+- [GuestPix alternative: Toast Roll vs GuestPix](https://toastroll.com/compare/guestpix-alternative)
+- [POV camera alternative for weddings](https://toastroll.com/compare/pov-alternative)
+- [Toast Roll vs WedShoots](https://toastroll.com/vs/wedshoots)
+- [Kululu alternative: Toast Roll vs Kululu](https://toastroll.com/compare/kululu-alternative)
+- [Toast Roll vs WedUploader](https://toastroll.com/vs/weduploader)
+- [Kululu vs GuestPix](https://toastroll.com/kululu-vs-guestpix)
+- [Wedibox vs GuestPix](https://toastroll.com/wedibox-vs-guestpix)
+
+## Policies
+
+- [Terms](https://toastroll.com/terms)
+- [Privacy](https://toastroll.com/privacy)

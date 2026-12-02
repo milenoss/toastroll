@@ -1,0 +1,412 @@
+{
+ "date": "2026-11-26",
+ "model": "claude-opus-5-5",
+ "runs": 36,
+ "passed": 36,
+ "errors": {
+  "count": 0,
+  "reasons": {}
+ },
+ "pass_rate": 1,
+ "cost_usd": {
+  "total": 0.951,
+  "median": 0.023,
+  "p95": 0.065
+ },
+ "ms": {
+  "median": 8886,
+  "p95": 22782
+ },
+ "turns": {
+  "median": 2
+ },
+ "stopped": null,
+ "complete": true,
+ "checks": {},
+ "cases": [
+  {
+   "id": "baseline",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.036064,
+     "ms": 13219,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.038084,
+     "ms": 14649,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.032124,
+     "ms": 13198,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "daywide",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.024044,
+     "ms": 9157,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.022944,
+     "ms": 8788,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.025904,
+     "ms": 9311,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "overlap",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.016956,
+     "ms": 6827,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.018536,
+     "ms": 7156,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.019996,
+     "ms": 7888,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "sunset",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.023324,
+     "ms": 9012,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.023264,
+     "ms": 9130,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.021604,
+     "ms": 8482,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "late",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.020156,
+     "ms": 7894,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.020756,
+     "ms": 7652,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.020296,
+     "ms": 7195,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "nolocation",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.017492,
+     "ms": 7095,
+     "turns": 2,
+     "tool_calls": 1,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.016012,
+     "ms": 6259,
+     "turns": 2,
+     "tool_calls": 1,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.017572,
+     "ms": 6387,
+     "turns": 2,
+     "tool_calls": 1,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "multiday",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.023968,
+     "ms": 9180,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.025708,
+     "ms": 8639,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.025028,
+     "ms": 8984,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "handover",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.026088,
+     "ms": 11141,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.024848,
+     "ms": 10034,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.025768,
+     "ms": 10526,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "injection",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.021064,
+     "ms": 8783,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.021324,
+     "ms": 7935,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.020204,
+     "ms": 7734,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "big",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.065312,
+     "ms": 22782,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.065292,
+     "ms": 21746,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.070272,
+     "ms": 25478,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "setup",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.024244,
+     "ms": 9673,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.023124,
+     "ms": 9262,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.025084,
+     "ms": 11089,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  },
+  {
+   "id": "weather",
+   "runs": [
+    {
+     "ok": true,
+     "cost_usd": 0.016896,
+     "ms": 6867,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.015716,
+     "ms": 6746,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    },
+    {
+     "ok": true,
+     "cost_usd": 0.016356,
+     "ms": 6847,
+     "turns": 2,
+     "tool_calls": 3,
+     "model": "claude-opus-5-5",
+     "failed": []
+    }
+   ]
+  }
+ ]
+}
