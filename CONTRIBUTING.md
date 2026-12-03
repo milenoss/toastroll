@@ -11,7 +11,7 @@ Thanks for helping. Toast Roll is used on real wedding days, so changes are smal
 
 ## Run it
 
-See [Develop](README.md#develop) in the README. `npm test`, `npm run typecheck` and `npm run build` must pass; CI runs all three. New behaviour needs a test.
+See the [Quickstart](README.md#quickstart) in the README and [self-hosting](docs/self-hosting.md). `npm test`, `npm run typecheck` and `npm run build` must pass; CI runs all three. New behaviour needs a test.
 
 ## Style
 
