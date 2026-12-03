@@ -1,0 +1,2 @@
+ALTER TABLE events ADD COLUMN poses_json TEXT;
+ALTER TABLE events ADD COLUMN poses_on INT NOT NULL DEFAULT 1;

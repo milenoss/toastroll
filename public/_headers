@@ -1,0 +1,16 @@
+/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' blob: data: https://*.r2.cloudflarestorage.com https://*.google-analytics.com https://www.googletagmanager.com; media-src 'self' blob: https://*.r2.cloudflarestorage.com; connect-src 'self' data: https://*.r2.cloudflarestorage.com https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://geocoding-api.open-meteo.com; script-src 'self' https://www.googletagmanager.com https://widget.trustpilot.com https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://widget.trustpilot.com; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), geolocation=(), microphone=()
+
+/admin
+  X-Robots-Tag: noindex
+/admin/*
+  X-Robots-Tag: noindex
+/new
+  X-Robots-Tag: noindex
+/e
+  X-Robots-Tag: noindex
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

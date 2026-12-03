@@ -1,0 +1,30 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://toastroll.com",
+          "https://www.toastroll.com",
+          "http://localhost:5173"
+        ],
+        "methods": [
+          "PUT",
+          "GET",
+          "HEAD"
+        ],
+        "headers": [
+          "content-type",
+          "x-amz-meta-event-id",
+          "x-amz-meta-created-at",
+          "range"
+        ]
+      },
+      "exposeHeaders": [
+        "ETag",
+        "Content-Range",
+        "Accept-Ranges"
+      ],
+      "maxAgeSeconds": 3600
+    }
+  ]
+}

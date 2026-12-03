@@ -1,0 +1,8 @@
+Toast Roll
+Copyright (C) 2026 Milen Khanal
+
+The source code in this repository is licensed under the GNU Affero General Public License v3.0 (see LICENSE).
+
+Not covered by that license:
+- The name "Toast Roll", the Toast Roll logo and the toastroll.com domain. You may say your fork is "based on Toast Roll", but don't call it Toast Roll or use the logo.
+- The photographs in public/landing/ and public/sample/ (the sample album photos are AI-generated; public/landing/our-wedding.jpg is a real photograph). They are not licensed for reuse; replace them in your own deployment.

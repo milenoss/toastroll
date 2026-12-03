@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/milenoss/toastroll/blob/main/SECURITY.md
+    about: Never in a public issue. See SECURITY.md for how to report privately.
+  - name: Question about the hosted service
+    url: https://toastroll.com/faq
+    about: Plans, payments and your wedding on toastroll.com.

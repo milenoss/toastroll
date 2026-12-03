@@ -1,0 +1,30 @@
+{
+  // Copy to wrangler.jsonc and fill in your own IDs. routes, APP_URL and the emails are toastroll.com's: change them for your domain.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "toastroll",
+  "main": "src/worker/index.ts",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "toastroll.com", "custom_domain": true }, { "pattern": "www.toastroll.com", "custom_domain": true }],
+  "compatibility_date": "2026-09-30",
+  "assets": { "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/e/*", "/s/*", "/show/*", "/mcp", "/mcp/*", "/oauth/*", "/.well-known/oauth-*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "toastroll", "database_id": "REPLACE_ME", "migrations_dir": "migrations" }],
+  "ratelimits": [
+    { "name": "RL_FAIL", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_UPLOAD", "namespace_id": "1002", "simple": { "limit": 1200, "period": 60 } }
+  ],
+  "triggers": { "crons": ["0 3 * * *"] },
+  "vars": {
+    "APP_URL": "https://toastroll.com",
+    "R2_ACCOUNT_ID": "REPLACE_ME",
+    "R2_BUCKET": "toastroll-media",
+    "MAIL_FROM": "Toast Roll <hello@toastroll.com>",
+    "SUPPORT_EMAIL": "hello@toastroll.com",
+    "STRIPE_PRICE": "REPLACE_ME",
+    "STRIPE_PRICE_FULL": "REPLACE_ME",
+    "STRIPE_PRICE_UPGRADE": "REPLACE_ME",
+    "STRIPE_PRICE_PLANNER": "REPLACE_ME",
+    "STRIPE_PRICE_VENUE": "REPLACE_ME"
+  },
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

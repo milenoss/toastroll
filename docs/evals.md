@@ -1,0 +1,13 @@
+# Evals: a pass rate, not a demo
+
+`npm run eval` runs the real agent against the real Claude API on 12 seeded weddings in a throwaway local D1, three times each, and grades every draft with deterministic checks (`evals/grade.ts`, unit-tested against an oracle draft that must pass and a null draft that must fail). Nothing here runs in `npm test` or CI: it costs money and needs the key from `.dev.vars`. Knobs: `EVAL_RUNS`, `EVAL_BUDGET_USD` (the harness stops itself before it can overspend), `EVAL_ONLY=<case ids>`, `ANTHROPIC_MODEL` (prices are per model in `draft.ts`, so a Sonnet or Haiku comparison is one command).
+
+Every run is checked for: coverage (one proposal per assigned supplier per day, MC, coordinator and venue on every day with moments), nothing for idle suppliers (and a `no_moments` flag naming them), ready before their first moment, no absurdly early arrival, no leaked phone, email, price, coordinates or admin code in any text, hygiene (lengths, flag kinds, a summary), and the agent's own caps (turns, tool calls, time, a logged cost). Each case also plants one trap and checks the flag: a band in two places at once, outdoor group photos after sunset, an existing call time that is already late, a venue with no map location, a three-day plan with a caterer on two of them, a supplier known only through a handover, prompt injection in a moment title, a supplier name and a house rule, a 15-supplier wedding, role setup defaults, and rain on an outdoor ceremony. Infra failures (429, 5xx, network, deadline, a served model other than the one asked for) are reported as errors and excluded from the pass rate rather than scored as agent failures. The trap in each seed is asserted before any money is spent.
+
+Measured 26 Nov 2026 (re-run after the business plans and connector changes), Claude Opus 5.5, results in `evals/results/2026-11-26-claude-opus-5-5.json` (17 Nov run: same 36/36, `2026-11-17-claude-opus-5-5.json`):
+
+| Pass rate | Runs | Errors | Cost per run (median · p95) | Latency (median · p95) | Turns (median) |
+|---|---|---|---|---|---|
+| 100% | 36 | 0 | $0.023 · $0.065 | 8.9 s · 22.8 s | 2 |
+
+Total spend for the run: $0.95 (the per-run cost is below the single runs quoted above because the cached system prompt is read, not written, on every run after the first). The honest reading: 36 of 36 is a floor, not a ceiling. The set cannot tell a good agent from a great one yet, and the next useful thing is harder cases (tighter buffers, conflicting house rules, a supplier on three overlapping moments) or the same set on a cheaper model to see where the pass rate breaks. The null draft fails the graders, so the number is not vacuous.
