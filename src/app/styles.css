@@ -235,8 +235,9 @@ form.stack { display: grid; gap: 16px; }
 .seg button:focus-visible { outline-offset: -4px; box-shadow: none; }
 .seg button[aria-checked="true"]:focus-visible { outline-color: var(--paper); }
 .signout { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-.settings { columns: 280px; column-gap: 16px; }
-.settings > * { break-inside: avoid; margin: 0 0 16px; }
+.settings { display: grid; gap: 32px; max-width: 680px; }
+.set-group { display: grid; gap: 12px; }
+.set-group > h3 { margin: 0 0 4px; }
 .chip-wrap { display: inline-flex; align-items: center; }
 .chip-wrap .x { margin: 0; min-width: 44px; }
 .guest-edit { display: grid; gap: 6px; width: 100%; padding: 8px; border: 1px solid var(--olive-char); border-radius: 3px; background: var(--paper); }
