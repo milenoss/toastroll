@@ -11,7 +11,7 @@ import { fmtTime, venueNow, finished, doneTime, travelRows, type Moment } from '
 import { sunTimes } from '../worker/sun';
 import { momentEmoji, roleEmoji, wxEmoji } from './emoji';
 import { roleName } from './SuppliersTab';
-import { lateOnRow } from './homeData';
+import { lateOnRow, lateHint, weddingLive } from './homeData';
 
 export type Sup = { id: string; name: string; role: string; lang: string; email: string | null; phone: string | null; token: string; shared_at: number | null; opened_at: number | null; seen_at: number | null; call_order: number | null; call_times?: { day: string; arrive_min: number | null; ready_min: number | null }[]; link: string; price_c: number | null; price_cur: string | null };
 export type Cue = { id: string; moment_id: string; song: string; artist: string | null; trigger_key: string | null; trigger_text: string | null; signal_by: string | null; link: string | null; done_at: number | null; done_by: string | null };
@@ -116,6 +116,8 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
   const sel = ps.find(p => p.day === pick) ?? ps.find(p => p.day >= today) ?? ps[ps.length - 1];
   const empty = day.moments.length === 0 && !day.days.some(d => d.name);
   useEditing(!!sheet || basics || !!late || !!confirm || addPlan || rename != null);
+  const [more, setMore] = useState(false);
+  const live = !!tz && weddingLive(day, ev), hint = lateHint(day, ev); // finished items look done only on the day
   const { lat, lon } = day.basics, full = day.plan === 'full';
   const travel = travelRows(day.moments.map(m => m.planb_on ? { ...m, place: m.planb } : m), day.basics.venue);
   // portrait/photo moments outside golden hour; after midnight counts on the next calendar day
@@ -198,11 +200,15 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
       <div className="dp-head">
         <span className="eyebrow">{tz ? `Venue time · ${tz.replace(/_/g, ' ')}` : 'Day plan'}</span>
         <div className="btns">
-          <button id="add-moment" className="btn ghost small" onClick={() => setSheet('new')}>+ Add to timeline</button>
-          <button className="btn ghost small" onClick={() => setAddPlan(true)}>+ Add a plan</button>
-          <button className="btn ghost small" aria-expanded={basics} onClick={() => setBasics(b => !b)}>Wedding details</button>
-          {day.moments.length > 0 && <button className="btn ghost small" onClick={() => printSheet('rundown')}>Print run-down</button>}
-          {day.moments.length > 0 && <button className="btn ghost small" aria-expanded={confirm === 'clear'} onClick={() => setConfirm(confirm === 'clear' ? null : 'clear')}>Clear timeline</button>}
+          <button id="add-moment" className="btn small" onClick={() => setSheet('new')}>+ Add to timeline</button>
+          <span className="more">
+            <button id="dp-more" className="btn ghost small" aria-expanded={more} aria-controls="dp-more-panel" onClick={() => setMore(o => !o)}>More <span aria-hidden="true">▾</span></button>
+            {more && <MorePanel close={() => setMore(false)} items={[
+              ...(empty ? [{ label: 'Add a plan', go: () => setAddPlan(true) }] : []),
+              { label: 'Wedding details', go: () => setBasics(true) },
+              ...(day.moments.length ? [{ label: 'Print run-down', go: () => printSheet('rundown') }, { label: 'Clear timeline', go: () => setConfirm('clear'), danger: true }] : []),
+            ]} />}
+          </span>
         </div>
       </div>
       {confirm === 'clear' && <div className="confirm-row warnbox" role="group" aria-label="Confirm clear timeline">
@@ -216,31 +222,34 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
       </div>}
       {basics && <Basics ev={ev} day={day} reload={reload} close={() => setBasics(false)} />}
       {result && <ShiftPanel {...result} canUndo={day.can_undo} reload={reload} done={() => setResult(null)} onUndo={r => setResult({ r, head: 'Undone. The times are back.' })} />}
-      {!empty && <CalTiles ps={ps} sel={sel.day} pick={d => { setSel(d); setRename(null); }} />}
+      {!empty && <CalTiles ps={ps} sel={sel.day} pick={d => { setSel(d); setRename(null); }} add={() => setAddPlan(true)} />}
       {empty ? <Templates ev={ev} reload={reload} add={() => setSheet('new')} /> : [sel.day].map(d => (
         <section key={d} className="tl" aria-labelledby="plan-h">
           {rename === d ? <RenamePlan p={sel} reload={reload} close={() => setRename(null)} />
             : <div className="dp-head"><div><h3 id="plan-h" className="h-sm">{momentEmoji(sel.name) && <span aria-hidden="true">{momentEmoji(sel.name)} </span>}{sel.name} plan</h3><WxLine day={day} d={d} openBasics={() => setBasics(true)} addPlanB={id => { setSheet(day.moments.find(m => m.id === id) ?? null); setPbFocus(true); }} /></div>
-              <span className="btns"><button className="btn ghost small" aria-label={`Rename ${sel.name} plan`} onClick={() => setRename(d)}>Rename</button>
+              <span className="plan-links"><button className="link" aria-label={`Rename ${sel.name} plan`} onClick={() => setRename(d)}>Rename</button>
+                <span aria-hidden="true">·</span>
                 <button id="del-plan" className="link danger" aria-expanded={confirm === 'plan:' + d} onClick={() => confirm === 'plan:' + d ? keepPlan() : setConfirm('plan:' + d)}>Delete plan</button></span></div>}
           {confirm === 'plan:' + d && (n => <div className="confirm-row warnbox" role="group" aria-label={`Confirm delete ${sel.name} plan`} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); keepPlan(); } }}>
             <span>{n ? `Delete the ${sel.name} plan and its ${n} item${n === 1 ? '' : 's'}? Their songs go too; must-take photos stay in your list, unassigned. Suppliers lose these items, and any ticks on them, from their page.` : `Delete the ${sel.name} plan?`}{sel.playlist && ' Its playlist link goes too.'}{n > 0 && " This can't be undone."}</span>
             <button className="btn danger small" disabled={busy} onClick={() => delPlan(sel)}>Delete plan</button>
             <button className="btn ghost small" autoFocus onClick={keepPlan}>Keep</button>
           </div>)(day.moments.filter(m => m.day === d).length)}
+          {hint && <p className="note late-hint">{hint === 'before' ? 'Running late appears on each item from 06:00 on your first wedding day.' : 'The day is over, so Running late is off. You can still edit the plan.'}</p>}
           {full && !tz && day.moments.some(m => m.day === d) && <p className="note"><button className="link" onClick={() => setBasics(true)}>Add the venue time zone in Wedding details</button> to run the day live.</p>}
           {!day.moments.some(m => m.day === d) && <StartPlan key={d + sel.name} p={sel} reload={reload} />}
           {day.moments.filter(m => m.day === d).map(m => {
-            const done = !!tz && finished(m, now), diff = m.start_min - m.planned_min, names = who(m.id);
+            const done = live && finished(m, now), diff = m.start_min - m.planned_min, names = who(m.id);
             const row = (
               <div className={'mom' + (done ? ' done' : '') + (m.buffer ? ' buffer' : '')}>
-                <button className="mom-main" onClick={() => setSheet(m)} aria-label={`Edit ${m.title}, ${fmtTime(m.start_min)}${nc(day.cues, m.id) ? `, ${nc(day.cues, m.id)} ${nc(day.cues, m.id) === 1 ? 'song' : 'songs'}` : ''}${nc(day.shots, m.id) ? `, ${nc(day.shots, m.id)} ${nc(day.shots, m.id) === 1 ? 'must-take photo' : 'must-take photos'}` : ''}${names.filter(x => x.at != null).map(x => `, ${x.n} done ${doneTime(x.at!, tz)}`).join('')}, opens details, duplicate and delete`}>
+                <button className="mom-main" onClick={() => setSheet(m)} aria-label={`Edit ${m.title}, ${fmtTime(m.start_min)}${done ? ', done' : ''}${nc(day.cues, m.id) ? `, ${nc(day.cues, m.id)} ${nc(day.cues, m.id) === 1 ? 'song' : 'songs'}` : ''}${nc(day.shots, m.id) ? `, ${nc(day.shots, m.id)} ${nc(day.shots, m.id) === 1 ? 'must-take photo' : 'must-take photos'}` : ''}${names.filter(x => x.at != null).map(x => `, ${x.n} done ${doneTime(x.at!, tz)}`).join('')}, opens details, duplicate and delete`}>
                   <span className="t">{fmtTime(m.start_min)}{diff !== 0 && <><s>{fmtTime(m.planned_min)}</s><span className="moved">{signed(diff)} min</span></>}</span>
                   <span>
                     <span className="title">{momentEmoji(m.title) && <span aria-hidden="true">{momentEmoji(m.title)} </span>}{m.title}</span>
                     <span className="meta">
                       {m.planb_on && m.planb ? <span className="cap">{m.planb} · plan B {m.place && <s>{m.place}</s>} · {m.len_min} min</span>
                         : <span className="cap">{[m.place, `${m.len_min} min`].filter(Boolean).join(' · ')}</span>}
+                      {done && <span className="tag">Done</span>}
                       {!!m.outdoor && <span className="tag">Outdoor</span>}
                       {!!m.fixed && <span className="tag dark">Fixed time</span>}
                       {names.map(({ n, at }) => <span key={n} className="pill">{n}{at != null && <span aria-hidden="true"> ✓</span>}</span>)}
@@ -391,6 +400,23 @@ function SupplierPreview({ names, date, venue, tz, coord, phone }: { names: stri
           : <span className="note">Add the coordinator's phone to show call and WhatsApp buttons here.</span>}
       </div>
     </aside>
+  );
+}
+
+// the Day plan's secondary actions: a small dropdown like Running late's, plain buttons, Escape or a tap outside closes
+function MorePanel({ close, items }: { close: () => void; items: { label: string; go: () => void; danger?: boolean }[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const back = () => { close(); document.getElementById('dp-more')?.focus(); };
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('button')?.focus();
+    const out = (e: MouseEvent) => { if (!ref.current?.parentElement?.contains(e.target as Node)) close(); };
+    document.addEventListener('mousedown', out);
+    return () => document.removeEventListener('mousedown', out);
+  }, []);
+  return (
+    <div id="dp-more-panel" className="late-menu more-menu" ref={ref} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); back(); } }}>
+      {items.map(x => <Fragment key={x.label}>{x.danger && <hr />}<button className={x.danger ? 'danger' : undefined} onClick={() => { close(); x.go(); }}>{x.label}</button></Fragment>)}
+    </div>
   );
 }
 
@@ -660,7 +686,7 @@ function MomentSheet({ ev, day, defDay, m, planbFocus, reload, close, onDelete, 
         <Field id="m-place" label="Place" maxLength={80} placeholder="Terrace" value={f.place} onChange={e => setF({ ...f, place: e.target.value })} />
         {ps.length > 1 && <div className="field"><label htmlFor="m-day">Plan</label>
           <select id="m-day" value={f.day} onChange={e => setF({ ...f, day: e.target.value })}>{ps.map(p => <option key={p.day} value={p.day}>{p.name} · {longDate(p.day)}</option>)}</select></div>}
-        <div className="btns">
+        <div className="switches">
           <label className="switch"><input type="checkbox" checked={f.outdoor} onChange={e => setF({ ...f, outdoor: e.target.checked })} />Outdoor</label>
           {!f.buffer && <label className="switch"><input type="checkbox" checked={f.fixed} onChange={e => setF({ ...f, fixed: e.target.checked })} />Fixed time, never moves</label>}
           <label className="switch"><input type="checkbox" checked={f.buffer} onChange={e => setF({ ...f, buffer: e.target.checked, title: e.target.checked && !f.title.trim() ? 'Buffer' : f.title })} />This is buffer time</label>

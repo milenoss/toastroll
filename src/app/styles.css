@@ -441,12 +441,12 @@ table.cmp.wide tbody th { width: 14%; position: sticky; left: 0; background: var
 .tl { display: grid; }
 .tl h3 { margin: 8px 0; }
 .mom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; border-top: 1px solid var(--ash); align-items: start; }
-.mom.done { opacity: .5; }
+.mom.done .t, .mom.done .title { color: var(--lichen); } /* finished on the day: muted, never faded; the Done tag says it in words */
 /* buffer: spare time, not scheduled time */
 .mom.buffer { border-top-style: dashed; color: var(--lichen); background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--ash) 35%, transparent) 8px 9px); }
 .sup .tl-row.buffer { color: var(--lichen); border-top-style: dashed; }
 .mom-main { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; padding: 12px 8px 12px 0; background: none; border: 0; text-align: left; cursor: pointer; min-width: 0; color: inherit; font: inherit; }
-.mom-main:hover { background: var(--bone); }
+@media (hover: hover) { .mom-main:hover { background: var(--bone); } } /* a tap on a phone must not leave the row grey */
 .mom-main:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .mom-go { align-self: center; color: var(--sage); }
 @media (max-width: 600px) { .mom-main { grid-template-columns: 52px minmax(0, 1fr); gap: 8px; } .mom-go { display: none; } .late .btn { padding-inline: 8px; } }
@@ -467,6 +467,15 @@ table.cmp.wide tbody th { width: 14%; position: sticky; left: 0; background: var
 .warn.travel { margin-left: 88px; width: auto; }
 .late-menu { position: absolute; right: 0; top: 100%; z-index: 5; background: var(--paper); border: 1px solid var(--olive-char); border-radius: 6px; padding: 12px; display: grid; gap: 8px; width: 240px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); text-align: left; }
 .late-menu .btns .btn { flex: 1; }
+.more { position: relative; }
+.more-menu { width: 220px; padding: 6px; gap: 0; }
+.more-menu button { display: block; width: 100%; min-height: 44px; padding: 0 12px; background: none; border: 0; border-radius: 3px; text-align: left; font-size: 12px; font-weight: 500; text-transform: uppercase; color: var(--ink); cursor: pointer; }
+.more-menu button.danger { color: var(--alert); }
+.more-menu button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: hover) { .more-menu button:hover { background: var(--bone); } }
+.more-menu hr { border: 0; border-top: 1px solid var(--ash); margin: 4px 0; }
+.plan-links { display: inline-flex; gap: 8px; align-items: center; color: var(--lichen); font-size: 12px; }
+.switches { display: grid; gap: 12px; justify-items: start; }
 .late-custom { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; }
 .late-custom label { grid-column: 1 / -1; }
 .late-custom input { min-height: 44px; border: 1px solid var(--olive-char); border-radius: 3px; padding: 0 10px; font-size: 16px; width: 100%; }
@@ -490,7 +499,11 @@ table.cmp.wide tbody th { width: 14%; position: sticky; left: 0; background: var
   .msheet .grab { display: none; }
 }
 .sheet-form { display: grid; gap: 12px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* iOS gives a time input its own minimum width and centred text: let it fit its column like the other inputs */
+.field input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; text-align: left; }
+.field input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+.two .field input { box-sizing: border-box; height: 46px; } /* time and number inputs size their text differently: same box for both */
 fieldset.who { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
 .who .chip small { margin-left: 6px; }
 .confirm-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

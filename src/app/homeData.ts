@@ -63,6 +63,13 @@ export function weddingLive(day: Day | null, ev: { date: string }, nowMs?: numbe
   return wall(ds[0], 360) <= now && now < wall(ds[ds.length - 1], 360) + 1440;
 }
 
+// why the Running late buttons aren't on the rows: the live window hasn't started, or it's over (Full plan, venue time zone, a timeline)
+export function lateHint(day: Day, ev: { date: string }, nowMs?: number): 'before' | 'after' | null {
+  const tz = day.basics.tz;
+  if (!tz || day.plan !== 'full' || !day.moments.length || weddingLive(day, ev, nowMs)) return null;
+  return venueNow(tz, nowMs) < wall(day.moments.map(m => m.day).sort()[0], 360) ? 'before' : 'after';
+}
+
 // Running late sits on a row only while the wedding is live, and only for items that can still move
 export const lateOnRow = (day: Day, ev: { date: string }, m: Moment, nowMs?: number) => {
   const tz = day.basics.tz;
