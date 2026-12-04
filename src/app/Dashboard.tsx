@@ -404,7 +404,7 @@ export function ConnectorBlock({ ev, reload }: { ev: EventSummary; reload: () =>
         {grants.map(g => <div key={g.id} style={{ display: 'grid', gap: 8 }}>
           <div className="btns" style={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap' }}>
             <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{`${g.client_name} · ${g.scope === 'wedding:write' ? 'Read and change' : 'Read only'} · Connected ${longDate(g.created_at)} · Last used ${g.last_used_at ? longDate(g.last_used_at) : 'never'}`}</span>
-            <button className="btn ghost small" aria-label={`Remove the ${g.client_name} connection`} onClick={() => setRm(g.id)}>Remove</button>
+            <button className="btn ghost small" style={{ flexShrink: 0 }} aria-label={`Remove the ${g.client_name} connection`} onClick={() => setRm(g.id)}>Remove</button>
           </div>
           {rm === g.id && <div className="warn" style={{ display: 'grid', gap: 10 }}>
             <span>{g.client_name} loses access to your wedding right away.</span>
@@ -567,6 +567,7 @@ function Settings({ ev, reload, openBasics }: { ev: EventSummary; reload: () => 
   const save = (fn: () => Promise<unknown>, msg: string) => run(async () => { try { await fn(); await reload(); toast(msg); } catch (e) { toast((e as Error).message); } });
   return (
     <div className="settings">
+      <section className="set-group" aria-labelledby="set-wedding"><h3 id="set-wedding" className="h-sm">Your wedding</h3>
       <form className="card stack" onSubmit={e => { e.preventDefault(); save(() => api('/event', { method: 'PATCH', body: { names, date }, admin: true }), 'Saved'); }}>
         <span className="eyebrow">Names and date</span>
         <div className="field"><label htmlFor="sNames">Your names</label><input id="sNames" maxLength={80} value={names} onChange={e => setNames(e.target.value)} /><span className="hint">Printed cards keep the old names until you reprint.</span></div>
@@ -587,9 +588,12 @@ function Settings({ ev, reload, openBasics }: { ev: EventSummary; reload: () => 
         <span className="eyebrow">Your admin code</span>
         {showCode ? <span className="code-inline">{fmtAdmin(adminCode.get())}</span> : <div><button className="btn ghost small" onClick={() => setShowCode(true)}>Show</button></div>}
       </div>
+      </section>
+      <section className="set-group" aria-labelledby="set-conn"><h3 id="set-conn" className="h-sm">Connections</h3>
       {!ev.org && <JoinOrg reload={reload} />}
       <ConnectorBlock ev={ev} reload={reload} />
       {ev.plan === 'full' && ev.jev_available && <JevSwitch on={!!ev.jev_on} changed={reload} />}
+      </section>
       <div className="card">
         <span className="eyebrow">Delete event</span>
         {!askDel ? <div><button className="btn ghost small" onClick={() => setAskDel(true)}>Delete event…</button></div> : <>
