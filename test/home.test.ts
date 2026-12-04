@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetTotals, doneCounts, needsYou, seatingSummary, upcoming, weddingLive, lateOnRow, daysToGo, countdown, venueToday } from '../src/app/homeData';
+import { budgetTotals, doneCounts, needsYou, seatingSummary, upcoming, weddingLive, lateOnRow, lateHint, daysToGo, countdown, venueToday } from '../src/app/homeData';
 
 const budget = (due = '2026-11-09') => ({
   home_cur: 'GBP', email: null, receipts: [], rates: { base: 'EUR' as const, day: '2026-11-01', rates: { GBP: 0.85 } },
@@ -84,6 +84,16 @@ describe('weddingLive', () => {
     expect(lateOnRow(dayOf([m], null), ev, m, on)).toBe(false); // no time zone
     expect(lateOnRow(dayOf([m]), ev, { ...m, fixed: 1 }, on)).toBe(false);
     expect(lateOnRow(dayOf([m]), ev, m, at('2026-11-14T11:00:00Z'))).toBe(false); // finished 10:30
+  });
+  it('lateHint says why Running late is missing: before the first day, after the last, nothing while live', () => {
+    const full = (moments: ReturnType<typeof mo>[], tz: string | null = 'UTC', plan = 'full') => ({ basics: { tz }, moments, plan }) as never;
+    const d = full([mo('2026-11-14', 600), mo('2026-11-15', 600)]);
+    expect(lateHint(d, ev, at('2026-11-14T05:59:00Z'))).toBe('before');
+    expect(lateHint(d, ev, at('2026-11-15T12:00:00Z'))).toBe(null); // live on day 2
+    expect(lateHint(d, ev, at('2026-11-16T06:00:00Z'))).toBe('after');
+    expect(lateHint(full([mo('2026-11-14', 600)], null), ev, at('2026-11-20T12:00:00Z'))).toBe(null); // no time zone
+    expect(lateHint(full([mo('2026-11-14', 600)], 'UTC', 'album'), ev, at('2026-11-20T12:00:00Z'))).toBe(null); // not Full
+    expect(lateHint(full([]), ev, at('2026-11-20T12:00:00Z'))).toBe(null); // no timeline
   });
   it('multi-day: true on day 2 at noon', () => {
     expect(weddingLive(dayOf([mo('2026-11-14', 600), mo('2026-11-15', 600)]), ev, at('2026-11-15T12:00:00Z'))).toBe(true);
