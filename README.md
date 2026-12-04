@@ -24,9 +24,7 @@
   <a href="#connect-your-ai-assistant-mcp">Connect your AI</a>
 </p>
 
-<!-- Hero: .github/readme/running-late.gif (the running-late shift, phone and dashboard side by side) goes here once recorded:
 <p align="center"><img src=".github/readme/running-late.gif" alt="Tap Running late: every later moment moves and each supplier's phone page updates" width="900"></p>
--->
 
 One plan for the whole wedding that the couple, their guests, every supplier and their AI assistant share: budget, day plan, suppliers, seating and a guest photo album, with no app for anyone to install.
 
