@@ -226,6 +226,35 @@ const ICLOUD_FAQ: QA = [
   ['Does an iCloud Shared Album keep full-resolution photos?', 'Legacy Shared Albums shrink photos to 2048 pixels on the long edge and cap videos at 720p. Upgraded Shared Albums keep the original files, but uploads count against the album owner’s iCloud storage.'],
 ];
 
+// SEO batch C: every answer restates facts already on the site (linked guides, comparison rows, QR_FAQ); no new claims.
+const COLLECT_FAQ: QA = [
+  ['What is the best way to collect wedding photos from guests?', 'A QR code on every table that opens an upload page in the phone’s browser. Guests don’t install an app or make an account, and you get the original files. Shared albums, hashtags and group chats each lose some photos along the way.'],
+  ['Can guests upload wedding photos without an app?', 'Yes, with a QR code that opens a web upload page. Toast Roll, Wedibox, GuestPix, WedUploader and POV all work this way. WedShoots asks every guest to install its app.'],
+  ['Will a shared Google Photos or iCloud album work for a wedding?', 'For a small group, yes. Adding photos to a Google Photos album asks guests to sign in with a Google Account. An iCloud Shared Album has a 100-subscriber cap, only Apple devices can add photos, and legacy shared albums keep reduced-resolution copies.'],
+  ['How do we get the photos in original quality?', 'Use a method that uploads files rather than messages. Messaging apps compress photos and videos unless guests pick HD or send them as documents, and a hashtag only finds photos at social-media quality. A QR upload page keeps the original files.'],
+  ['When should we ask guests for their photos?', 'Twice: on the night, with a QR card on every table and one mention from the MC after the speeches, and again the morning after, when guests look through what they took.'],
+  ['How much does it cost to collect wedding photos from guests?', 'Shared albums and group chats are free. Toast Roll’s guest photo album is $39 once per wedding, with unlimited guests, and guests never pay.'],
+];
+const GROUP_FAQ: QA = [
+  ['What is the easiest way to collect photos from a group?', 'One link that opens an upload page in the phone’s browser, with no app or account. Everyone uses the same link, so all the photos end up in one place at full quality.'],
+  ['How do I collect photos from people who don’t have a Google or Apple account?', 'Use a method that needs no account: a Dropbox file request (Dropbox says anyone can send files to you, whether they have a Dropbox account or not) or a QR upload page. Adding to a Google Photos album asks people to sign in.'],
+  ['Why are the photos from our group chat lower quality?', 'Chat apps may send smaller, compressed copies unless the sender picks a high-quality option. For the full-size files, ask people to upload them somewhere that keeps the originals.'],
+  ['Can I use Toast Roll for a party or a trip, not a wedding?', 'Yes. It’s built for weddings, so the sign-up form and emails say wedding, but it works for any event dated up to two years ahead. People scan a QR code and upload in the browser, and it’s $39 once.'],
+];
+const HUB_FAQ: QA = [
+  ['What is the cheapest wedding photo sharing app?', 'WedShoots is free, but every guest installs its app. Wedibox, GuestPix and Kululu have free plans with limits: Wedibox’s takes 50 uploads, GuestPix’s 50 photos, and Kululu’s keeps photos for 7 days. Paid plans start at $39: Kululu Plus caps uploads at 500, and Toast Roll has no upload cap.'],
+  ['Do guests need an app to share wedding photos?', 'Not with most of them. Toast Roll, Wedibox, GuestPix, Kululu, POV and WedUploader work from a QR code or link in the phone browser. WedShoots asks every guest to install its app.'],
+  ['Which wedding photo apps have a live slideshow?', 'Kululu on every plan, GuestPix on every paid plan, Wedibox on its $49 Wedding and $79 All-In-One plans, and WedUploader in its Premium package. Toast Roll includes one with the $39 album.'],
+  ['How long can guests keep uploading?', 'It depends on the plan: Wedibox 3 to 12 months, GuestPix 3, 12 or 24 months, and Kululu 1 or 3 months on paid plans. Toast Roll takes uploads until 365 days after your wedding or payment, whichever is later.'],
+];
+const KG_FAQ: QA = [
+  ['Is Kululu or GuestPix cheaper?', 'Kululu’s paid plans start lower: Plus is $39 and Pro $99, one-time. GuestPix’s paid plans are $49, $89 and $119, one-time. Kululu Plus caps uploads at 500.'],
+  ['Which has the longer upload window, Kululu or GuestPix?', 'GuestPix: 3 months on Classic, 12 on Signature and 24 on the Signature Bundle. Kululu takes uploads for 1 month on Plus or 3 months on Pro.'],
+  ['Do Kululu and GuestPix both have a live slideshow?', 'Yes. Kululu includes one on every plan and GuestPix on every paid plan.'],
+  ['Do guests need an app for Kululu or GuestPix?', 'No. Both work from a QR code or link in the phone browser.'],
+  ['What do the free plans include?', 'Kululu’s free plan takes 100 uploads with a 24-hour upload window and keeps them for 7 days. GuestPix’s free plan takes 50 photos with a 30-day upload window.'],
+];
+
 const ALT_COMMON = (name: string): [string, string][] => [
   [`Is Toast Roll a good ${name} alternative for a big wedding?`, 'Yes. Toast Roll has no guest limit and no upload cap, with fair use of 100 GB per wedding, for $39 once.'],
   ['Do guests need an app?', 'No. Guests scan the QR code on their table with the phone camera and upload in the browser. No app and no account.'],
@@ -486,7 +515,7 @@ export const PAGES: Record<string, PageDef> = {
     ),
   },
   '/tools/wedding-hashtag-generator': {
-    title: 'Wedding Hashtag Generator (Free, Instant) · Toast Roll',
+    title: 'Free Wedding Hashtag Generator & Creator · Toast Roll',
     description: 'Free wedding hashtag generator: enter both names and get simple, punny and last-name hashtag ideas in seconds. Copy any idea and check it on Instagram.',
     faq: HT_FAQ,
     updated: '2026-11-20',
@@ -1073,7 +1102,7 @@ export const PAGES: Record<string, PageDef> = {
     ),
   },
   '/wedding-photo-qr-code': {
-    title: 'Wedding Photo QR Code: Table Cards Guests Scan · Toast Roll',
+    title: 'Wedding Photo QR Code for Guests · Toast Roll',
     description: 'Wedding photo QR code: guests scan a card on their table and upload photos and videos to one album. No app, original files, unlimited guests. $39 once.',
     faq: QR_FAQ,
     updated: '2026-11-20',
@@ -1196,10 +1225,24 @@ export const PAGES: Record<string, PageDef> = {
   '/how-to-collect-wedding-photos-from-guests': {
     title: 'How to Collect Wedding Photos From Guests (5 Ways)',
     description: 'The best way to collect wedding photos from guests, plus four other ways: shared albums, hashtags, email and apps. What works, what gets lost, the costs.',
+    faq: COLLECT_FAQ,
+    updated: '2026-12-07',
     render: () => (
       <Page eyebrow="Guide" h1="The best way to collect wedding photos from guests">
         <p className="lead">The easiest way to collect wedding photos from guests is a QR code on each table that opens an upload page in the phone’s browser: no app, no account, original quality. Here are the five common methods and where each one loses photos.</p>
         <p><Link to="/sample-album">See a sample album</Link>: the table card, the guest page and the couple’s album, with no sign-up.</p>
+        <h2>The five ways at a glance</h2>
+        <div className="tbl-wrap"><table className="cmp">
+          <thead><tr><th>Method</th><th>Guests install an app?</th><th>Guests sign in?</th><th>Original quality?</th></tr></thead>
+          <tbody>{([
+            ['Google Photos shared album', 'No, it opens in the browser', 'Yes, a Google Account to add photos', 'Not covered in our guide'],
+            ['iCloud Shared Album', 'Only Apple devices can add photos', 'Yes, an Apple Account, invited by you', 'Legacy albums: 2048-pixel copies'],
+            ['Wedding hashtag', 'A social app', 'Yes, and they must post publicly', 'No, social-media compression'],
+            ['Email or text', 'No', 'No', 'Compressed unless sent as HD or a document'],
+            ['Wedding photo app', 'Yes, for apps like WedShoots', 'Varies by app', 'Varies by app'],
+            ['QR code to a web upload page', 'No', 'No', 'Yes, the original files'],
+          ] as [string, string, string, string][]).map(([k, a, b, c]) => <tr key={k}><th scope="row">{k}</th><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}</tbody>
+        </table></div>
         <h2>1. A shared Google Photos or iCloud album</h2>
         <p>Free and familiar. But guests need the right account (iCloud shared albums suit iPhone users best), many won’t sign in at a wedding, and legacy iCloud shared albums store reduced-resolution copies. See our <Link to="/google-photos-shared-album-wedding">Google Photos guide</Link>, <Link to="/icloud-shared-album-wedding">iCloud shared album guide</Link> and <Link to="/google-drive-wedding-photos">Google Drive guide</Link>.</p>
         <h2>2. A wedding hashtag</h2>
@@ -1218,6 +1261,9 @@ export const PAGES: Record<string, PageDef> = {
           <li>Send the link again the morning after: that’s when guests look through what they took.</li>
           <li>Let guests see the album. Seeing others’ photos prompts people to add theirs.</li>
         </ul>
+        <h2>Sharing the photos back with guests</h2>
+        <p>Guests usually want to see everyone else’s photos too. With Toast Roll you choose: turn guest viewing on and anyone with your wedding’s code can browse the album, or turn it off so only you can. Download all saves every photo and video as ZIP files, one folder per guest. The <Link to="/wedding-photo-qr-code">wedding photo QR code</Link> page has the details.</p>
+        <Faq items={COLLECT_FAQ} />
         <p>Want guests to leave messages too? See our <Link to="/blog/wedding-guest-book-alternatives">wedding guest book alternatives</Link>, or more ideas on the <Link to="/blog">Toast Roll blog</Link>.</p>
         <p>Not a wedding? See <Link to="/how-to-collect-photos-from-a-group">how to collect photos from a group</Link>. Planning the schedule too? See our <Link to="/wedding-day-timeline-template">wedding day timeline template</Link>.</p>
         <h2>Compare</h2>
@@ -1504,12 +1550,13 @@ export const PAGES: Record<string, PageDef> = {
     ),
   },
   '/icloud-shared-album-wedding': {
-    title: 'iCloud Shared Album Limits for Weddings: 100 Subscribers',
+    title: 'iCloud Shared Album Limit: 100 People (Wedding Guide)',
     faq: ICLOUD_FAQ,
-    description: 'Using an iCloud Shared Album for wedding guest photos: what happens with Android guests, the 5,000-item and 100-subscriber caps, and resolution rules.',
+    updated: '2026-12-07',
+    description: 'An iCloud Shared Album takes up to 100 subscribers; legacy albums hold 5,000 items. What that means for a wedding, Android guests and photo resolution.',
     render: () => (
       <Page eyebrow="Guide" h1="Using an iCloud Shared Album for wedding photos.">
-        <p className="lead">If you and your partner use iPhones, an iCloud Shared Album feels like the natural way to collect wedding photos. Before you print invitations or table signs, here are the official Apple limits—especially for Android guests, guest counts over 100, and photo resolution.</p>
+        <p className="lead"><b>Short answer:</b> an iCloud Shared Album can have up to 100 subscribers, and only people with an Apple device can add photos. If you and your partner use iPhones, an iCloud Shared Album feels like the natural way to collect wedding photos. Before you print invitations or table signs, here are the official Apple limits—especially for Android guests, guest counts over 100, and photo resolution.</p>
         <h2>1. Only Apple devices can upload</h2>
         <p>You can turn on <b>Public Website</b> in iCloud Shared Album settings so anyone on Android or Windows can <i>view</i> the album in a browser. However, only people invited with an Apple Account on an iPhone, iPad or Mac can actually <b>add</b> photos and videos. Every Android guest at your wedding is locked out of uploading.</p>
         <h2>2. Maximum 100 subscribers per shared album</h2>
@@ -1810,9 +1857,11 @@ export const PAGES: Record<string, PageDef> = {
   '/compare': {
     title: 'Wedding Photo Sharing Apps & Planners Compared · Toast Roll',
     description: 'Wedding photo sharing apps and planners compared: Toast Roll vs Wedibox, GuestPix, POV, Kululu, WedShoots, Zola, The Knot, Joy and Bridebook, side by side.',
+    faq: HUB_FAQ,
+    updated: '2026-12-07',
     render: () => (
       <Page eyebrow="Compare" h1="Wedding photo sharing apps and planners, compared">
-        <p className="lead">Pick an app to see the full side-by-side, with prices, limits and sources.</p>
+        <p className="lead">Guest photo apps all promise the same thing: every guest’s photos in one place. They differ on price, how long guests can upload, upload caps and whether guests need an app. Here they are in one list, with Toast Roll (that’s us) at the top. Pick an app to see the full side-by-side, with prices, limits and sources.</p>
         <h2>Guest photo sharing apps</h2>
         <div className="hub">
           <div className="hub-row hub-head" aria-hidden="true"><span>App</span><span>Price</span><span>Upload window</span></div>
@@ -1820,6 +1869,16 @@ export const PAGES: Record<string, PageDef> = {
           {HUB.map(([p, price, win]) => <Link key={p} to={p} className="hub-row"><b>{name(p)}</b><span>{price}</span><span>{win}</span><i aria-hidden="true">→</i></Link>)}
         </div>
         <p className="hub-more">Head to head: <Link to="/kululu-vs-guestpix">Kululu vs GuestPix</Link> · <Link to="/wedibox-vs-guestpix">Wedibox vs GuestPix</Link></p>
+        <p className="hub-more">Looking for an alternative? <Link to="/compare/guestpix-alternative">GuestPix alternative</Link> · <Link to="/compare/kululu-alternative">Kululu alternative</Link> · <Link to="/compare/wedibox-alternative">Wedibox alternative</Link> · <Link to="/compare/pov-alternative">POV alternative</Link> · <Link to="/vs/wedshoots">WedShoots alternative</Link> · <Link to="/vs/weduploader">WedUploader alternative</Link></p>
+        <h2>How to choose a wedding photo sharing app</h2>
+        <ul>
+          <li><b>App or no app.</b> Most guest photo apps now open in the phone browser from a QR code. WedShoots is the exception: every guest installs the app, and in our view fewer guests get through each extra step.</li>
+          <li><b>The upload window, not just hosting.</b> Some plans keep photos longer than they accept uploads. GuestPix’s $49 Classic plan hosts the gallery for 12 months but takes uploads for 3, and Kululu’s $39 Plus takes uploads for 1 month. Guests often find their best photos weeks later.</li>
+          <li><b>Upload caps.</b> Kululu Plus stops at 500 uploads. Wedibox and GuestPix have no upload cap on paid plans, and Toast Roll has none (fair use 100 GB per wedding).</li>
+          <li><b>Where the files live.</b> WedUploader saves into your own Google Drive, which uses your storage quota (15 GB on a free Google account). Hosted apps store the files for you.</li>
+          <li><b>A live slideshow.</b> If you want photos on a venue screen during the reception, check the plan includes one.</li>
+        </ul>
+        <Faq items={HUB_FAQ} />
         <h2>Wedding planning apps</h2>
         <p>These help you plan and find vendors. Toast Roll runs the day with the suppliers you’ve booked: budget, seating and day plan free.</p>
         <div className="hub">
@@ -1866,6 +1925,8 @@ export const PAGES: Record<string, PageDef> = {
   '/kululu-vs-guestpix': {
     title: 'Kululu vs GuestPix: Wedding Photo Apps Compared · Toast Roll',
     description: 'Kululu vs GuestPix side by side: price, upload limits, upload window, storage and live slideshow, with check dates. Plus a third option, $39 once, no app.',
+    faq: KG_FAQ,
+    updated: '2026-12-07',
     render: () => (
       <Page eyebrow="Compare" h1="Kululu vs GuestPix: which wedding photo app?">
         <p className="lead">Kululu and GuestPix both collect wedding photos from a QR code, with no app for guests, and both run a live slideshow. Kululu is cheaper to start but caps uploads and closes sooner. GuestPix costs more and adds a guestbook, invitations and longer upload windows. Here they are side by side, with Toast Roll (that’s us) as a third option.</p>
@@ -1891,6 +1952,9 @@ export const PAGES: Record<string, PageDef> = {
         <p>You want more than photos: a written and video guestbook, invitations with RSVPs, or a gallery guests can keep adding to for 12 or 24 months, and $49 to $119 fits the budget.</p>
         <h2>Or Toast Roll if</h2>
         <p>You want a live slideshow and unlimited photos and videos with about a year to upload for $39, without choosing a tier. It comes with a free seat planner for the table plan.</p>
+        <h2>GuestPix vs Kululu by wedding size</h2>
+        <p>Our reading of the two pricing pages, not a rule: for a small wedding where guests take a few hundred photos on the night, Kululu Plus’s 500 uploads and one-month window may be enough. For a big wedding, or if you want guests adding photos for months, the upload cap and window matter more than the starting price, which points to Kululu Pro or a GuestPix Signature plan, or to Toast Roll’s single $39 plan with no cap.</p>
+        <Faq items={KG_FAQ} />
         <p className="note">Kululu and GuestPix prices and features checked October 29, 2026, from their pricing pages in US dollars. Tell us at {SUPPORT} if something has changed.</p>
         <p>Also comparing Wedibox? See <Link to="/wedibox-vs-guestpix">Wedibox vs GuestPix</Link>.</p>
         <VsLinks />
@@ -1901,9 +1965,11 @@ export const PAGES: Record<string, PageDef> = {
   '/how-to-collect-photos-from-a-group': {
     title: 'Best Way to Collect Photos From a Group · Toast Roll',
     description: 'The best way to collect photos from a group after a party, trip or event: shared albums, chat apps, cloud folders or a QR upload page, with pros and cons.',
+    faq: GROUP_FAQ,
+    updated: '2026-12-07',
     render: () => (
       <Page eyebrow="Guide" h1="The best way to collect photos from a group">
-        <p className="lead">After a party, a trip or a wedding, everyone’s photos are on their own phones. The best way to collect them is the one that asks the least of each person: one link, no app, no account. Here are five common methods, who each one suits, and where photos get lost.</p>
+        <p className="lead">After a birthday party, a trip, a reunion or a team day out, everyone’s photos are on their own phones. The best way to collect them is the one that asks the least of each person: one link, no app, no account. Here are five common methods, who each one suits, and where photos get lost.</p>
         <h2>1. A shared album (Google Photos or iCloud)</h2>
         <p>Free, and familiar if everyone already uses the same platform. The catch is the account: adding to a Google Photos album asks people to sign in (see our <Link to="/google-photos-shared-album-wedding">Google Photos guide</Link>), and iCloud shared albums suit iPhone users best and keep smaller copies rather than the originals. Good for a small group on the same kind of phone.</p>
         <h2>2. The group chat</h2>
@@ -1915,6 +1981,17 @@ export const PAGES: Record<string, PageDef> = {
         <h2>5. A QR code that opens an upload page</h2>
         <p>Print a QR code, or send one link. People scan it, pick photos and upload in the phone’s browser: nothing to install, no account, original files, all in one place. It’s the method that works for the biggest, most mixed group.</p>
         <Cta text="Make a QR upload page" />
+        <h2>The five ways compared</h2>
+        <div className="tbl-wrap"><table className="cmp">
+          <thead><tr><th>Method</th><th>Install anything?</th><th>Account needed?</th><th>Original quality?</th><th>Reaches people who’ve left?</th></tr></thead>
+          <tbody>{([
+            ['Shared album', 'iCloud: an Apple device to add photos', 'Yes, to add photos', 'iCloud keeps smaller copies', 'Yes'],
+            ['Group chat', 'No, it’s already there', 'Already in the chat', 'May be smaller copies', 'Yes'],
+            ['Shared cloud folder', 'No', 'Google Drive usually; a Dropbox file request doesn’t', 'Yes, original files', 'Yes'],
+            ['AirDrop or Quick Share', 'No, built in', 'No', 'Yes, full quality', 'No, only people next to you'],
+            ['QR upload page', 'No', 'No', 'Yes, original files', 'Yes'],
+          ] as [string, string, string, string, string][]).map(([k, a, b, c, d]) => <tr key={k}><th scope="row">{k}</th><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td></tr>)}</tbody>
+        </table></div>
         <h2>Tips that get you more photos</h2>
         <ul>
           <li><b>One link for everyone.</b> Two places to upload means half the photos end up in each.</li>
@@ -1922,8 +1999,9 @@ export const PAGES: Record<string, PageDef> = {
           <li><b>Set a gentle deadline,</b> like “by Sunday”, then send one reminder.</li>
           <li><b>Let people see the album.</b> Seeing other people’s photos reminds them to add theirs.</li>
         </ul>
-        <h2>Using Toast Roll for a group</h2>
-        <p>Toast Roll is built for weddings (the sign-up form and emails say wedding), but it works for any event dated up to two years ahead: people scan a QR code and upload in the browser, with no app or account, and you download everything in one go. It’s $39 once. Planning a wedding? See <Link to="/how-to-collect-wedding-photos-from-guests">how to collect wedding photos from guests</Link> or <Link to="/compare">compare wedding photo apps</Link>.</p>
+        <h2>Using Toast Roll for a party, trip or reunion</h2>
+        <p>Toast Roll is built for weddings (the sign-up form and emails say wedding), but it works for any event dated up to two years ahead: people scan a QR code and upload in the browser, with no app or account, and you download everything in one go. It’s $39 once. For a wedding, see <Link to="/how-to-collect-wedding-photos-from-guests">how to collect wedding photos from guests</Link>.</p>
+        <Faq items={GROUP_FAQ} />
         <p className="note">Dropbox file requests checked October 29, 2026, from Dropbox’s help pages.</p>
         <Cta />
       </Page>
