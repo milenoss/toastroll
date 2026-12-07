@@ -162,6 +162,8 @@ claude mcp add --transport http toastroll https://toastroll.com/mcp/<token>
 
 Same code either way. The hosted plans pay for the project.
 
+Free tools and guides on the hosted site, no sign-up: [wedding hashtag generator](https://toastroll.com/tools/wedding-hashtag-generator) · [wedding QR code generator](https://toastroll.com/tools/wedding-qr-code-generator) · [free wedding seating chart](https://toastroll.com/free-wedding-seating-chart) · [wedding day timeline template](https://toastroll.com/wedding-day-timeline-template) · [how to collect wedding photos from guests](https://toastroll.com/how-to-collect-wedding-photos-from-guests) · [wedding photo sharing apps compared](https://toastroll.com/compare).
+
 ## Roadmap and good first issues
 
 Next: harder eval cases (tighter buffers, conflicting house rules, a supplier on overlapping moments), more supplier-page languages, and a self-hosting guide tested end to end by someone new. Small, scoped tasks are labelled [good first issue](https://github.com/milenoss/toastroll/labels/good%20first%20issue).
