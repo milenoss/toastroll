@@ -13,6 +13,8 @@ Thanks for helping. Toast Roll is used on real wedding days, so changes are smal
 
 See the [Quickstart](README.md#quickstart) in the README and [self-hosting](docs/self-hosting.md). `npm test`, `npm run typecheck` and `npm run build` must pass; CI runs all three. New behaviour needs a test.
 
+The homepage (`src/home/`) also has browser checks that need a real browser with 3D, so CI doesn't run them. Run them after changing it: `npm run build`, then `npx wrangler dev -c dist/toastroll/wrangler.json --port 4190`, then `node scripts/check-home.mjs` (set `PLAYWRIGHT` to a Playwright install if it isn't in `node_modules`). See `docs/homepage.md`.
+
 ## Style
 
 Follow the code around you: plain TypeScript, no framework on the server, short functions, comments only for the why. Plain, short commit messages and pull request descriptions: what changed and how you tested it.

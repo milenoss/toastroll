@@ -1870,6 +1870,19 @@ export const PAGES: Record<string, PageDef> = {
         </div>
         <p className="hub-more">Head to head: <Link to="/kululu-vs-guestpix">Kululu vs GuestPix</Link> · <Link to="/wedibox-vs-guestpix">Wedibox vs GuestPix</Link></p>
         <p className="hub-more">Looking for an alternative? <Link to="/compare/guestpix-alternative">GuestPix alternative</Link> · <Link to="/compare/kululu-alternative">Kululu alternative</Link> · <Link to="/compare/wedibox-alternative">Wedibox alternative</Link> · <Link to="/compare/pov-alternative">POV alternative</Link> · <Link to="/vs/wedshoots">WedShoots alternative</Link> · <Link to="/vs/weduploader">WedUploader alternative</Link></p>
+        <h2>Toast Roll vs a spreadsheet, WhatsApp and a photo app</h2>
+        <div className="tbl-wrap fit3"><table className="cmp">
+          <thead><tr><th /><th scope="col">Toast Roll</th><th scope="col">The usual mix</th></tr></thead>
+          <tbody>
+            {[
+              ['Where the plan lives', 'One dashboard', 'Spreadsheet, notes app, email threads'],
+              ['Telling suppliers about changes', 'Tap Running late; their page updates within 30 seconds', 'Six separate WhatsApp messages'],
+              ['Language', 'Each supplier’s page labels in their language', 'Whatever you typed'],
+              ['Guest photos', 'QR on the table, no app', 'Ask everyone to install something'],
+              ['Cost', 'Free, or pay once', 'Several subscriptions'],
+            ].map(([k, us, them]) => <tr key={k}><th scope="row">{k}</th><td>{us}</td><td>{them}</td></tr>)}
+          </tbody>
+        </table></div>
         <h2>How to choose a wedding photo sharing app</h2>
         <ul>
           <li><b>App or no app.</b> Most guest photo apps now open in the phone browser from a QR code. WedShoots is the exception: every guest installs the app, and in our view fewer guests get through each extra step.</li>

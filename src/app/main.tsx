@@ -6,7 +6,6 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/bricolage-grotesque/latin-800.css';
 import './styles.css';
-import { Landing } from './Landing';
 import { PAGES, NotFound, titleFor } from './pages';
 import { Create, SignIn, Recover } from './Couple';
 import { Dashboard } from './Dashboard';
@@ -17,10 +16,9 @@ import { Pro } from './Pro';
 import { Connect } from './Connect';
 import { Toast } from './ui';
 import { adminCode, member, visit, visitSrc } from './api';
-import { marketingPage, consent, choose, pageView, dropCookies } from './consent';
+import { addPages, marketingPage, consent, choose, pageView, dropCookies } from './consent';
 
 function route(path: string) {
-  if (path === '/') return <Landing />;
   if (path === '/new') return <Create />;
   if (path === '/admin') return member.active() || adminCode.get() ? <Dashboard /> : <SignIn />;
   if (path === '/pro') return <Pro />;
@@ -68,5 +66,6 @@ function App() {
 
 // a member's preview opens in a new tab, which has no session: the wedding id rides along as ?m=
 { const m = new URLSearchParams(location.search).get('m'); if (m && member.get()) member.open(m); }
+addPages(Object.keys(PAGES));
 visit.start(visitSrc(location.pathname, document.referrer, Object.keys(PAGES)));
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

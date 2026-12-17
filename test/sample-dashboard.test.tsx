@@ -5,7 +5,6 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import { SampleDashboard } from '../src/app/SampleDashboard';
 import { AskDemo, SCENES, snapshot } from '../src/app/AskDemo';
 import { PAGES } from '../src/app/pages';
-import { Landing } from '../src/app/Landing';
 import { HOME_FAQ, ALL_FAQ, FAQ_GROUPS } from '../src/app/faq';
 
 afterEach(() => { cleanup(); history.replaceState(null, '', '/'); });
@@ -54,32 +53,9 @@ describe('sample dashboard', () => {
   });
 });
 
-describe('home page', () => {
-  it('three tabs, each with its price and a see-it link', () => {
-    render(<Landing />);
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map(t => t.textContent)).toEqual(['01 GuestsPhotos · $39 once', '02 PlanFree forever', '03 On the dayFull wedding · $79 once']);
-    expect(screen.getByRole('link', { name: 'See a sample album →' }).getAttribute('href')).toBe('/sample-album');
-    fireEvent.click(tabs[2]);
-    expect(screen.getByRole('link', { name: 'See what your DJ sees →' }).getAttribute('href')).toBe('/sample-dashboard#dj');
-  });
-  it('couples only: no business prices, one Claude mention, no euros, true founder note', () => {
-    const { container } = render(<Landing />);
-    const t = container.textContent!;
-    for (const bad of ['$119', '$249', 'a month', '€', 'EUR', 'Italy', 'Watch Claude']) expect(t, bad).not.toContain(bad);
-    expect(t.match(/Claude/g)).toHaveLength(1);
-    expect(container.querySelector('#ai, #planners')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Works with Claude and other AI assistants' }).getAttribute('href')).toBe('/plan-your-wedding-with-ai');
-    expect(screen.getByRole('link', { name: 'Seating planner for every table' }).getAttribute('href')).toBe('/free-wedding-seating-chart');
-    expect(screen.getByRole('link', { name: 'For planners' }).getAttribute('href')).toBe('/sample-venue');
-    expect(screen.getByRole('link', { name: 'See plans for businesses →' }).getAttribute('href')).toBe('/sample-venue');
-  });
-  it('eight questions on home, all of them grouped on /faq', () => {
-    const { container } = render(<Landing />);
-    expect(container.querySelectorAll('#faq details')).toHaveLength(HOME_FAQ.length);
-    expect(HOME_FAQ).toHaveLength(8);
+describe('questions', () => {
+  it('are all grouped on /faq', () => {
     expect(HOME_FAQ.every(Boolean)).toBe(true);
-    expect(screen.getByRole('link', { name: 'More questions →' }).getAttribute('href')).toBe('/faq');
     expect(PAGES['/faq'].faq).toBe(ALL_FAQ);
     expect(FAQ_GROUPS.map(g => g.title)).toEqual(['The basics', 'Guest photo album', 'Planning and the day']);
     expect(ALL_FAQ).toHaveLength(20); // 22 before 2026-12-02 minus the two business questions, now on /sample-venue

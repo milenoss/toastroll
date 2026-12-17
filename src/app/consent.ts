@@ -1,11 +1,12 @@
 // Google Tag Manager, consent-gated. Nothing here runs at import time: the prerender SSR-loads the app.
-import { PAGES } from './pages';
-
 const GTM = 'GTM-PHKGRXH8', KEY = 'toastroll.consent2', OLD = 'toastroll.consent'; // OLD was Meta-only: its 'yes' doesn't cover Google
 let session: 'yes' | 'no' | null = null; // choice for this page load when localStorage is blocked
 let loaded = false, lastSentPath = '';
 
-export const marketingPage = (path: string) => path === '/' || path === '/new' || path in PAGES;
+// main.tsx fills this in with every public page. The homepage is its own document and must not download them all just to know its own path.
+const known = new Set(['/', '/new']);
+export const addPages = (paths: string[]) => { for (const p of paths) known.add(p); };
+export const marketingPage = (path: string) => known.has(path);
 
 // Pure, so it is unit tested: an old 'no' carries over, an old 'yes' asks again
 export const readConsent = (now: string | null, old: string | null): 'yes' | 'no' | null =>
