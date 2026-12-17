@@ -263,13 +263,13 @@ const ALT_COMMON = (name: string): [string, string][] => [
 ];
 const WEDIBOX_FAQ: QA = [...ALT_COMMON('Wedibox'),
   ['How long can guests upload to Toast Roll?', 'Until the album closes, 365 days after your wedding date or payment date, whichever is later. Wedibox’s Wedding plan accepts uploads for 6 months.'],
-  ['Does Toast Roll have an audio guestbook like Wedibox?', 'Not yet. If an audio guestbook matters most to you, Wedibox’s Wedding plan includes one.']];
+  ['Does Toast Roll have an audio guestbook like Wedibox?', 'Yes, on the Full wedding ($79 once). Guests record a voice note of up to 60 seconds on the photo page, and only the couple hears it. Wedibox includes an audio guestbook in its $49 Wedding plan.']];
 const POV_FAQ: QA = [...ALT_COMMON('POV'),
   ['Can guests upload videos?', 'Yes. Toast Roll takes videos up to 3 minutes (1 GB) each, at original quality.'],
   ['Can we keep the disposable-camera feel?', 'Toast Roll shows photos as they arrive rather than revealing them later. If the reveal is what you want, POV does that well, and you can use both at the same wedding.']];
 const GUESTPIX_FAQ: QA = [...ALT_COMMON('GuestPix'),
   ['How long can guests upload to Toast Roll?', 'Until the album closes, 365 days after your wedding date or payment date, whichever is later. GuestPix’s Classic plan accepts uploads for 3 months, Signature for 12 and the Signature Bundle for 24.'],
-  ['Does Toast Roll have a guestbook like GuestPix?', 'Not a separate one. Guests can upload video messages up to 3 minutes to your album. If a written or video guestbook matters most to you, GuestPix includes one on every paid plan.']];
+  ['Does Toast Roll have a guestbook like GuestPix?', 'Not a separate one. Guests can upload video messages up to 3 minutes to your album, and on the Full wedding they can leave voice notes of up to 60 seconds. If a written or video guestbook matters most to you, GuestPix includes one on every paid plan.']];
 const KULULU_FAQ: QA = [...ALT_COMMON('Kululu'),
   ['Does Toast Roll have a live slideshow like Kululu’s photo wall?', 'Yes. A live slideshow for a venue screen is included with the photo album, at no extra cost.'],
   ['Can we moderate photos?', 'You can hide any photo from guests or delete it, and turn guest viewing off entirely. There’s no approve-before-showing queue like Kululu Pro’s moderation.']];
@@ -1332,7 +1332,7 @@ export const PAGES: Record<string, PageDef> = {
         ['Seat planner', US.planner, 'Live seating chart on $79 All-In-One; not on Free or $49 Wedding'],
       ]}
       fit="you want unlimited uploads for a year at the lowest one-time price ($39), plus a free seat planner, budget and day plan in the same place."
-      them="you want a free tier for a small event, an audio guestbook, RSVPs with meal choices, or two years of storage."
+      them="you want a free tier for a small event, an audio guestbook on a cheaper plan, RSVPs with meal choices, or two years of storage."
       why={<>
         <h2>Why couples look for a Wedibox alternative</h2>
         <p>Wedibox is a good product, and it does more than photos: a wedding website, an audio guestbook on the Wedding plan, and RSVPs and a live seating chart on All-In-One. The reasons people compare it with others usually come down to three things on its <a href="https://www.wedibox.com/pricing" rel="nofollow noopener">pricing page</a>:</p>
@@ -1513,7 +1513,7 @@ export const PAGES: Record<string, PageDef> = {
         ['Where files live', 'Hosted on Toast Roll (up to 100 GB fair use per event), download as ZIPs or to a folder', 'Transferred directly into your connected Google Drive (uses your Google Drive storage quota; free Google accounts come with 15 GB)'],
         ['Uploads', 'Unlimited guests, photos (up to 50 MB) and videos (up to 3 min)', 'Unlimited guests, photos and videos, up to your available Google Drive space'],
         ['How long files stay', US.time, 'No WedUploader expiration; kept in your Google Drive according to your Google account'],
-        ['Live slideshow & voicemails', 'Live slideshow included; no voicemails', 'Yes, in the Premium package'],
+        ['Live slideshow & voicemails', 'Live slideshow included; guest voice notes on Full wedding', 'Yes, in the Premium package'],
         ['Works with Claude; AI drafts supplier call times', 'Yes, Full wedding', 'Not listed'],
         ['Seating chart', 'Included free, plus budget, day plan and supplier list', 'Paid add-on (requires purchasing the Premium package first)'],
         ['Wedding-day supplier pages', 'Full wedding ($79 once): supplier phone pages in 8 languages, running late, music cues, must-take photos and Replay', 'Not listed'],

@@ -412,3 +412,9 @@ describe('voice note recording check', async () => {
     expect(noteEmpty(new Blob([new Uint8Array(20000)]), 5000)).toBe(false);
   });
 });
+
+describe('voice note microphone', () => {
+  it('the site headers let our own pages use the microphone', () => {
+    expect(readFileSync('public/_headers', 'utf8')).toMatch(/Permissions-Policy:.*microphone=\(self\)/);
+  });
+});
