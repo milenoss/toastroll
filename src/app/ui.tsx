@@ -3,8 +3,9 @@ import QRCodeStyling from 'qr-code-styling';
 import type { Brand } from './brand';
 
 export function go(path: string) {
+  if (path === '/' || path.startsWith('/#')) return location.assign(path); // the homepage is its own document (src/home)
   history.pushState(null, '', path); dispatchEvent(new PopStateEvent('popstate'));
-  const id = path.split('#')[1]; // '/#how' must scroll even when we're already on '/'
+  const id = path.split('#')[1];
   setTimeout(() => id ? document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) : scrollTo(0, 0), 50);
 }
 export function Link({ to, className, children }: { to: string; className?: string; children: ReactNode }) {

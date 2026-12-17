@@ -1,13 +1,14 @@
 // After `vite build`: writes crawlable HTML for public pages, noindex shells for app routes, 404.html and sitemap.xml.
 // The browser app still boots with createRoot and replaces this markup, so there's nothing to hydrate.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { execSync } from 'node:child_process';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const OUT = 'dist/client';
-const template = readFileSync(`${OUT}/index.html`, 'utf8');
+const template = readFileSync(`${OUT}/index.html`, 'utf8'); // the app, behind every page but the homepage
+const homeTemplate = readFileSync(`${OUT}/home.html`, 'utf8'); // src/home: its own styles and scripts, no React
 globalThis.location = new URL('https://toastroll.com/'); // ui.tsx builds the sample card's short link from location
 
 const vite = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
@@ -27,7 +28,7 @@ const HOME = {
   description: 'Wedding guest photo album by QR code: guests upload from their phone, no app, unlimited guests, $39 once. Free budget, seating and day plan too.',
 };
 
-function page(path, { title, description }, body, extra = '') {
+function page(path, { title, description }, body, extra = '', from = template) {
   const url = SITE + (path === '/' ? '/' : path);
   const head = [
     `<link rel="canonical" href="${url}" />`,
@@ -38,9 +39,10 @@ function page(path, { title, description }, body, extra = '') {
     `<meta name="twitter:card" content="summary_large_image" />`,
     ld(ORG), extra,
   ].join('\n    ');
-  return shell({ title, description }, head + '\n  ').replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+  const html = shell({ title, description }, head + '\n  ', from);
+  return from === homeTemplate ? html.replace('<!--page-->', () => body) : html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
 }
-const shell = ({ title, description }, head) => template
+const shell = ({ title, description }, head, from = template) => from
   .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
   .replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${esc(description)}" />`)
   .replace('</head>', `  ${head}</head>`);
@@ -51,7 +53,8 @@ write('index.html', page('/', HOME, render('/'), [
   ld({ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Toast Roll', url: `${SITE}/`, applicationCategory: 'LifestyleApplication', operatingSystem: 'Web',
     description: HOME.description, offers: { '@type': 'AggregateOffer', lowPrice: '0', highPrice: '79', priceCurrency: 'USD', offerCount: 3 } /* free, $39, $79; business plans live on /sample-venue */ }),
   ld({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }),
-].join('\n    ')));
+].join('\n    '), homeTemplate));
+rmSync(`${OUT}/home.html`); // or /home would be a second homepage
 const faqLd = qa => ld({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 // US/UK twins: both pages list themselves and each other; x-default is the US page.
 const hreflang = (path, alt) => {
@@ -69,7 +72,7 @@ for (const r of ['new', 'admin', 'admin/recover', 'e', 'pro', 'pro/recover']) wr
 // lastmod = last commit touching the page's source, so it only moves when content does (commit before deploying).
 const lastmod = file => { try { return execSync(`git log -1 --format=%cs -- ${file}`).toString().trim() || today(); } catch { return today(); } };
 const today = () => new Date().toISOString().slice(0, 10);
-const mod = { '/': lastmod('src/app/Landing.tsx'), pages: lastmod('src/app/pages.tsx') };
+const mod = { '/': lastmod('src/home'), pages: lastmod('src/app/pages.tsx') };
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
   // a page's own date when it has one: all pages share pages.tsx, so its commit date would mark every page changed by any edit
   ['/', ...Object.keys(PAGES)].map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${p === '/' ? mod['/'] : PAGES[p].updated || mod.pages}</lastmod></url>`).join('\n')}\n</urlset>\n`);
