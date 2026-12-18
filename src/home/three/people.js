@@ -1113,7 +1113,7 @@ export function* cast(canvas, names) {
   gl.shadowMap.type = PCFSoftShadowMap;
   const scene = new Scene(),
     cam = new PerspectiveCamera(16, 1, 10, 20000),
-    L = lights(scene, gl, 200, 2048);
+    L = lights(scene, gl, 200, innerWidth > 900 ? 2048 : 1024); // a quarter of the shadow work on phones
   Object.assign(L.key.shadow.camera, { near: 10, far: 6000 });
   let VW = 1,
     VH = 1,
