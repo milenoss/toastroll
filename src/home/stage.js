@@ -66,8 +66,10 @@ function size() {
   }
   says.forEach((e, i) => (sayB[i] = $('.copy').offsetTop + e.offsetTop + Math.max(...[...e.children].map(k => k.offsetTop + k.offsetHeight))));
   narrow();
-  phone3?.size(W, H, Math.min(devicePixelRatio || 1, 2));
-  clay?.size(W, H, Math.min(devicePixelRatio || 1, 2));
+  // phones: 1.5x is about half the pixels of 2x and clay still looks sharp; 2x made scrolling stutter (Dec 2026)
+  const d3 = Math.min(devicePixelRatio || 1, isWide() ? 2 : 1.5);
+  phone3?.size(W, H, d3);
+  clay?.size(W, H, d3);
   line();
   $('.space').style.perspective = (phone3 ? phone3.dist : H / 2 / Math.tan((13 * Math.PI) / 180)) + 'px';
 }
@@ -234,9 +236,13 @@ function toss(x, y, n, power = 1) {
   }
   petals = petals.slice(-420);
 }
+let fxOn = false,
+  bxOn = false;
 function drawPetals(dt, now) {
+  if (!petals.length && !fxOn) return; // empty and already clear: an untouched canvas costs the phone nothing
   fx.clearRect(0, 0, W, H);
-  if (!petals.length) return;
+  fxOn = petals.length > 0;
+  if (!fxOn) return;
   const d = Math.min(devicePixelRatio || 1, 1.5);
   petals = petals.filter(p => p.y < H + 80);
   const drag = Math.exp(-dt * 0.0021);
@@ -295,7 +301,9 @@ function shell(x, y, r = Math.min(W * 0.42, H * 0.36) * (0.75 + Math.random() * 
   });
 }
 function sky(c, dt, now) {
+  if (!bxOn && !rockets.length && !shells.length && c <= LAST - 0.35) return; // same: nothing to draw, nothing to clear
   bx.clearRect(0, 0, W, H);
+  bxOn = rockets.length + shells.length > 0 || c > LAST - 0.35;
   flash *= Math.exp(-dt * 0.0042);
   const live = c > LAST - 0.35;
   if (still.matches) {
@@ -1142,7 +1150,7 @@ const focusSlot = s => {
 };
 function planSize() {
   const r = devicePixelRatio || 1;
-  room?.size(plan.clientWidth, plan.clientHeight, Math.min(r, innerWidth > 900 ? 1.75 : 2));
+  room?.size(plan.clientWidth, plan.clientHeight, Math.min(r, innerWidth > 900 ? 1.75 : 1.5));
   if (table >= -1) room?.focus(table);
 }
 function placeTags(now) {
@@ -1740,7 +1748,7 @@ function wsize() {
   const w = world.clientWidth,
     h = world.clientHeight,
     r = devicePixelRatio || 1;
-  W3?.size(w, h, Math.min(r, innerWidth > 900 ? 1.5 : 1.75));
+  W3?.size(w, h, Math.min(r, 1.5));
   W3?.focus(pickd);
 }
 function wdraw(dt, now) {
