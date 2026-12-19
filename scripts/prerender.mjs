@@ -8,8 +8,10 @@ import react from '@vitejs/plugin-react';
 
 const OUT = 'dist/client';
 const template = readFileSync(`${OUT}/index.html`, 'utf8'); // the app, behind every page but the homepage
-const homeTemplate = readFileSync(`${OUT}/home.html`, 'utf8'); // src/home: its own styles and scripts, no React
-const dashTemplate = readFileSync(`${OUT}/dash.html`, 'utf8'); // src/dash: the sample dashboard, the same kind of document
+// The script both own documents share is its own file. At normal priority it races the first pictures: +0.4 s to the first view on slow 4G (check-home.mjs)
+const own = file => readFileSync(`${OUT}/${file}`, 'utf8').replace(/<link rel="modulepreload"(?=[^>]*\/load3d-)/, '$& fetchpriority="low"');
+const homeTemplate = own('home.html'); // src/home: its own styles and scripts, no React
+const dashTemplate = own('dash.html'); // src/dash: the sample dashboard, the same kind of document
 const OWN = new Map([['/', homeTemplate], ['/sample-dashboard', dashTemplate]]); // pages with their own document: <!--page--> is swapped, the app's #root is not
 globalThis.location = new URL('https://toastroll.com/'); // ui.tsx builds the sample card's short link from location
 
