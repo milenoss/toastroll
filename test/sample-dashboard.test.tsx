@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-// /sample-dashboard and the "Ask Claude" demo (prototype 2026-11-19). jsdom has no IntersectionObserver, so the demo stays at rest: each scene shows its finished frame.
+// /sample-dashboard's page text and the "Ask Claude" demo (built-HTML and shift/date tests come with the integration). jsdom has no IntersectionObserver, so the demo stays at rest: each scene shows its finished frame.
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { SampleDashboard } from '../src/app/SampleDashboard';
+import { renderToString } from 'react-dom/server';
+import { Page as DashPage } from '../src/dash/Page';
+import { FOOT_LINKS } from '../src/app/links';
 import { AskDemo, SCENES, snapshot } from '../src/app/AskDemo';
 import { PAGES } from '../src/app/pages';
 import { HOME_FAQ, ALL_FAQ, FAQ_GROUPS } from '../src/app/faq';
@@ -33,23 +36,30 @@ describe('ask demo', () => {
   });
 });
 
-describe('sample dashboard', () => {
-  it('is a public page', () => { expect(PAGES['/sample-dashboard']).toBeDefined(); });
-  it('cards are read-only and say so', () => {
-    render(<SampleDashboard />);
-    fireEvent.click(screen.getByRole('button', { name: /Seating/ }));
-    expect(screen.getByText(/Seating opens in your real dashboard/)).toBeTruthy();
+describe('sample dashboard page text', () => {
+  const html = renderToString(<DashPage />);
+  it('is a public page that renders the dashboard document', () => {
+    expect(PAGES['/sample-dashboard']).toBeDefined();
+    expect(renderToString(<>{PAGES['/sample-dashboard'].render()}</>)).toBe(html);
   });
-  it('shows the DJ page in Italian', () => {
-    render(<SampleDashboard />);
-    fireEvent.click(screen.getByRole('button', { name: 'What your DJ sees' }));
-    expect(screen.getByText('Ciao Luca, ecco la tua giornata.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Seating/ })).toBeNull();
+  it('has real menu links for every view', () => {
+    for (const v of ['home', 'day', 'seating', 'photos', 'voice', 'suppliers', 'budget', 'guest', 'claude']) expect(html).toContain(`href="#${v}"`);
+    expect(html).toContain('href="/new"');
+    expect(html).toContain('Sample wedding. Nothing here is saved.');
   });
-  it('guides people to connect Claude', () => {
-    render(<SampleDashboard />);
-    expect(screen.getByText('Add it to Claude')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Full guide/ }).getAttribute('href')).toBe('/plan-your-wedding-with-ai');
+  it('has the home text and one paragraph per view', () => {
+    for (const t of ['Tim &amp; Kylie', 'href="/sample-album"', 'Want this for your wedding?', '<h2>Day plan</h2>', '<h2>Seating</h2>', '<h2>Photos</h2>', '<h2>Voice notes</h2>', '<h2>Suppliers</h2>', '<h2>Budget</h2>', '<h2>Guest page</h2>', '<h2>Claude</h2>', 'href="/plan-your-wedding-with-ai"']) expect(html).toContain(t);
+  });
+  it('has the DJ page in Italian', () => {
+    expect(html).toContain('id="dj"');
+    expect(html).toContain('Ciao Luca, ecco la tua giornata.');
+    expect(html).toContain('Fuochi d’artificio (fisso) 23:30');
+  });
+  it('has the homepage footer and cookie bar, and no prototype word', () => {
+    for (const [, links] of FOOT_LINKS) for (const [to] of links) expect(html).toContain(`href="${to}"`);
+    expect(html).toContain('id="cookies"');
+    expect(html).toContain('id="cookie"');
+    expect(html).not.toMatch(/prototype/i);
   });
 });
 
@@ -64,10 +74,23 @@ describe('questions', () => {
   });
 });
 
-describe('sample dashboard #dj', () => {
-  it('opens on the DJ view', () => {
-    history.replaceState(null, '', '/sample-dashboard#dj');
-    render(<SampleDashboard />);
-    expect(screen.getByText('Ciao Luca, ecco la tua giornata.')).toBeTruthy();
+describe.skipIf(!existsSync('dist/client/sample-dashboard.html'))('built sample dashboard', () => {
+  const built = existsSync('dist/client/sample-dashboard.html') ? readFileSync('dist/client/sample-dashboard.html', 'utf8') : '';
+  it('keeps its title, description, canonical and social tags, and no app root', () => {
+    const p = PAGES['/sample-dashboard'];
+    expect(built).toContain(`<title>${p.title}</title>`);
+    expect(built).toContain(`<meta name="description" content="${p.description}"`);
+    expect(built).toContain('<link rel="canonical" href="https://toastroll.com/sample-dashboard"');
+    expect(built).toContain('property="og:title"');
+    expect(built).not.toContain('id="root"');
+    expect(built).not.toContain('<!--page-->');
+  });
+  it('has the menu links, per-view text, DJ page and footer in its HTML', () => {
+    for (const v of ['home', 'day', 'seating', 'photos', 'voice', 'suppliers', 'budget', 'guest', 'claude']) expect(built).toContain(`href="#${v}"`);
+    for (const t of ['id="dj"', 'Ciao Luca, ecco la tua giornata.', '<h2>Budget</h2>', 'Want this for your wedding?', 'id="cookies"']) expect(built).toContain(t);
+    for (const [, links] of FOOT_LINKS) for (const [to] of links) expect(built).toContain(`href="${to}"`);
+  });
+  it('leaves no dash.html copy behind', () => {
+    expect(existsSync('dist/client/dash.html')).toBe(false);
   });
 });

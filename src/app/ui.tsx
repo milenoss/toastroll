@@ -3,7 +3,7 @@ import QRCodeStyling from 'qr-code-styling';
 import type { Brand } from './brand';
 
 export function go(path: string) {
-  if (path === '/' || path.startsWith('/#')) return location.assign(path); // the homepage is its own document (src/home)
+  if (path === '/' || path.startsWith('/#') || path.startsWith('/sample-dashboard')) return location.assign(path); // the homepage and the sample dashboard are their own documents (src/home, src/dash)
   history.pushState(null, '', path); dispatchEvent(new PopStateEvent('popstate'));
   const id = path.split('#')[1];
   setTimeout(() => id ? document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) : scrollTo(0, 0), 50);

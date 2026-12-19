@@ -758,26 +758,6 @@ button.home-card:hover { border-color: var(--ink); }
 @keyframes ask-new { from { background: var(--hi); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .ask *, .ask-card { animation: none !important; transition: none !important; } }
 
-/* /sample-dashboard */
-.screen.sd { gap: 24px; max-width: 1200px; margin: 0 auto; padding-inline: 16px; }
-.sd-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
-.sd-head > div:first-child { display: grid; gap: 6px; }
-.sd .seg button[aria-pressed="true"] { background: var(--carbon); color: var(--paper); }
-.sd-need { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; }
-.sd-need i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
-.sd-msg { margin: 0; min-height: 1.45em; text-align: center; }
-.sd-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.sd-thumbs img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 2px; }
-.home-card.dark .home-h { color: var(--paper); }
-.home-card.dark .link { color: var(--hi); }
-.sd-ai-card { grid-column: 1 / -1; min-height: 0; }
-.sd-ai-card > span:nth-child(2) { font: 400 20px/1.3 var(--serif); color: var(--paper); }
-.sd-phone { width: 100%; max-width: 390px; margin: 0 auto; background: var(--paper); border: 1px solid var(--ash); border-radius: 24px; padding: 24px 20px; display: grid; gap: 12px; }
-.sd-phone h2 { margin: 0; }
-.sd-cap { margin: 8px 0 0; border-top: 1px solid var(--ash); padding-top: 12px; }
-.sd-ai { display: grid; gap: 20px; padding-top: 32px; border-top: 1px solid var(--ash); scroll-margin-top: 16px; }
-.sd-ai h2 { margin: 0; }
-
 /* home "How it works" tabs, rework 2026-11-19: price under each tab name, dashboard-style example cards */
 /* plainer frame: no boxed panel or dark screen; text on the page, the card floats beside it */
 

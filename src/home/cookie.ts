@@ -2,9 +2,10 @@
 import { visit, visitSrc } from '../app/api';
 import { choose, consent, dropCookies, pageView, resetConsent } from '../app/consent';
 
-visit.start(visitSrc('/', document.referrer, []));
+const path = location.pathname; // '/' on the homepage, '/sample-dashboard' on the sample
+visit.start(visitSrc(path, document.referrer, [path]));
 if (consent() !== 'yes') dropCookies();
-pageView('/');
+pageView(path);
 
 // While the bar shows, the scene is shorter by its height, so it never covers the slider or a button
 const bar = document.getElementById('cookie')!, root = document.documentElement.style;
@@ -14,6 +15,6 @@ if (consent() === null) { bar.hidden = false; fit(); watch.observe(bar); }
 for (const b of bar.querySelectorAll('button')) b.onclick = () => {
   const v = b.dataset.v as 'yes' | 'no';
   watch.disconnect(); bar.hidden = true; root.setProperty('--bar', '0px');
-  choose(v); if (v === 'yes') pageView('/');
+  choose(v); if (v === 'yes') pageView(path);
 };
 document.getElementById('cookies')!.onclick = resetConsent;
