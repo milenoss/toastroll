@@ -6,7 +6,7 @@ import { ALL_FAQ, FAQ_GROUPS } from './faq';
 import { SUPPORT, OPERATOR, adminCode } from './api';
 import { Planner } from './Planner';
 import { SampleAlbum } from './Sample';
-import { SampleDashboard } from './SampleDashboard';
+import { Page as DashPage } from '../dash/Page';
 import { SampleVenue, SAMPLE_VENUE_FAQ } from './SampleVenue';
 import { AskDemo } from './AskDemo';
 import { QrTool } from './QrTool';
@@ -920,7 +920,7 @@ export const PAGES: Record<string, PageDef> = {
   '/sample-dashboard': {
     title: 'Sample Wedding Planning Dashboard · Toast Roll',
     description: 'See a Toast Roll wedding dashboard with example data: budget, day plan, suppliers, seating, photos, and asking Claude to update the plan. No sign-up.',
-    render: () => <SampleDashboard />,
+    render: () => <DashPage />,
   },
   '/sample-venue': {
     title: 'Toast Roll for Wedding Planners, Venues and Hotels',

@@ -9,6 +9,8 @@ import react from '@vitejs/plugin-react';
 const OUT = 'dist/client';
 const template = readFileSync(`${OUT}/index.html`, 'utf8'); // the app, behind every page but the homepage
 const homeTemplate = readFileSync(`${OUT}/home.html`, 'utf8'); // src/home: its own styles and scripts, no React
+const dashTemplate = readFileSync(`${OUT}/dash.html`, 'utf8'); // src/dash: the sample dashboard, the same kind of document
+const OWN = new Map([['/', homeTemplate], ['/sample-dashboard', dashTemplate]]); // pages with their own document: <!--page--> is swapped, the app's #root is not
 globalThis.location = new URL('https://toastroll.com/'); // ui.tsx builds the sample card's short link from location
 
 const vite = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
@@ -40,7 +42,7 @@ function page(path, { title, description }, body, extra = '', from = template) {
     ld(ORG), extra,
   ].join('\n    ');
   const html = shell({ title, description }, head + '\n  ', from);
-  return from === homeTemplate ? html.replace('<!--page-->', () => body) : html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+  return [...OWN.values()].includes(from) ? html.replace('<!--page-->', () => body) : html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
 }
 const shell = ({ title, description }, head, from = template) => from
   .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
@@ -63,7 +65,8 @@ const hreflang = (path, alt) => {
 };
 for (const [path, p] of Object.entries(PAGES)) write(path.slice(1) + '.html', page(path, p, render(path), [
   ...(p.alt ? [hreflang(path, p.alt)] : []), ...(p.faq ? [faqLd(p.faq)] : []), ...(p.ld ?? []).map(o => ld({ '@context': 'https://schema.org', ...o })),
-].join('\n    ')));
+].join('\n    '), OWN.get(path) ?? template));
+rmSync(`${OUT}/dash.html`); // or /dash would be a second copy of the sample
 
 const noindex = '<meta name="robots" content="noindex" />\n  ';
 write('404.html', shell({ title: 'Page not found · Toast Roll', description: HOME.description }, noindex).replace('<div id="root"></div>', `<div id="root">${render('/404')}</div>`));
@@ -72,10 +75,10 @@ for (const r of ['new', 'admin', 'admin/recover', 'e', 'pro', 'pro/recover']) wr
 // lastmod = last commit touching the page's source, so it only moves when content does (commit before deploying).
 const lastmod = file => { try { return execSync(`git log -1 --format=%cs -- ${file}`).toString().trim() || today(); } catch { return today(); } };
 const today = () => new Date().toISOString().slice(0, 10);
-const mod = { '/': lastmod('src/home'), pages: lastmod('src/app/pages.tsx') };
+const mod = { '/': lastmod('src/home'), '/sample-dashboard': lastmod('src/dash'), pages: lastmod('src/app/pages.tsx') };
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
   // a page's own date when it has one: all pages share pages.tsx, so its commit date would mark every page changed by any edit
-  ['/', ...Object.keys(PAGES)].map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${p === '/' ? mod['/'] : PAGES[p].updated || mod.pages}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  ['/', ...Object.keys(PAGES)].map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${mod[p] ?? (PAGES[p].updated || mod.pages)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 // Permanent trailing-slash redirects (Cloudflare's own are 307).
 write('_redirects', [...Object.entries(MOVED).flatMap(([from, to]) => [`${from} ${to} 301`, `${from}/ ${to} 301`]), ...Object.keys(PAGES).map(p => `${p}/ ${p} 301`)].join('\n') + '\n');
 

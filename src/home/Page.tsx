@@ -140,7 +140,7 @@ const Why = () => (
   </div></section>
 );
 
-const Foot = () => (
+export const Foot = () => (
   <footer>
     <nav className="links" aria-label="Footer"><div className="in">
       {FOOT_LINKS.map(([title, links]) => <div key={title}><h3>{title}</h3>
@@ -153,7 +153,7 @@ const Foot = () => (
   </footer>
 );
 
-const Cookies = () => (
+export const Cookies = () => (
   <div className="cookie" id="cookie" role="region" aria-label="Cookie choice" hidden>
     <p>We use Google Analytics cookies to see how people use our pages. <a href="/privacy">Privacy</a></p>
     <button type="button" data-v="no">Decline</button><button type="button" data-v="yes">Accept</button>

@@ -44,7 +44,7 @@
 ## Comparisons
 
 - [Sample wedding photo album](https://toastroll.com/sample-album): the QR table card, the guest upload page and the couple's album, no sign-up
-- [Sample wedding dashboard](https://toastroll.com/sample-dashboard): the couple's planning dashboard with example data, a supplier's page, and a demo of asking Claude to update the plan, no sign-up
+- [Sample wedding dashboard](https://toastroll.com/sample-dashboard): the couple's planning dashboard with example data in 3D: day plan, seating, photos, voice notes, a supplier's page, and a demo of asking Claude to update the plan, no sign-up
 - [Wedding planner and photo apps compared](https://toastroll.com/compare)
 - [Toast Roll vs Zola](https://toastroll.com/vs/zola)
 - [Toast Roll vs The Knot](https://toastroll.com/vs/the-knot)

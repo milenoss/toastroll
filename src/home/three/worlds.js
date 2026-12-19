@@ -1474,6 +1474,26 @@ const LOOP = 17,
     [15.4, 'toast'],
     [LOOP, 'toast'],
   ];
+const dressUp = ({ skin, hair, style, outfit }) => {
+  const light = outfit === 'light',
+    c = light ? '#cfd2de' : '#26325c',
+    d = light ? '#aeb2c4' : '#1c2648';
+  return person(
+    outfit === 'gown'
+      ? { skin, hair, style, lash: 1, flowers: 1, mouth: 'smile', wear: { gown: 1, m: WEAR.gown('#fff6ea') }, train: 0.55 }
+      : {
+          skin,
+          hair,
+          style,
+          mouth: 'smile',
+          wear: { m: WEAR.suit(c, d, '#8d93e8') },
+          sleeve: c,
+          legs: light ? '#aeb2c4' : '#222d54',
+          shoes: '#17131a',
+          cuff: '#fff',
+        }
+  );
+};
 export function* founders(canvas, { still }) {
   const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   gl.toneMapping = ACESFilmicToneMapping;
@@ -1552,9 +1572,9 @@ export function* founders(canvas, { still }) {
     }
   }
   yield;
-  const b = CAST.bride();
+  let b = CAST.bride();
   yield;
-  const m = CAST.groom();
+  let m = CAST.groom();
   yield;
   const two = new Group(),
     f = bouquet(22, 0.85),
@@ -1645,6 +1665,22 @@ export function* founders(canvas, { still }) {
       gl.setSize(w, h2, false);
       asp = cam.aspect = w / h2;
       cam.updateProjectionMatrix();
+    },
+    // the couple's own characters (dashboard picker): {skin, hair, style, outfit: 'gown' | 'navy' | 'light'}
+    recast(A, B) {
+      const swap = (old, o) => {
+        const n = dressUp(o);
+        n.position.copy(old.position);
+        n.rotation.copy(old.rotation);
+        n.scale.copy(old.scale);
+        n.visible = old.visible;
+        two.remove(old);
+        two.add(n);
+        return n;
+      };
+      b = swap(b, A);
+      m = swap(m, B);
+      m.body.add(h);
     },
     enter(ms) {
       t0 = ms;
