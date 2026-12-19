@@ -876,6 +876,7 @@ function alertsAt() {
 function beams(now) {
   const t = (now - wave0) / 760;
   if (t > 1.25 || still.matches || chapter !== LATE) return;
+  fxOn = true; // drawn on the petal canvas: next frame must clear it, or 'lighter' piles every frame into a burnt-in streak
   const d = Math.min(devicePixelRatio || 1, 1.5);
   fx.setTransform(d, 0, 0, d, 0, 0);
   fx.globalCompositeOperation = 'lighter';
@@ -1922,6 +1923,7 @@ function voiceRings(now) {
   if (chapter !== VOICE || (!still.matches && vs !== 'rec')) return;
   const p = people.nonna;
   if (p.o < 0.9) return;
+  fxOn = true; // same canvas as the petals: keep it cleared each frame
   const x = p.x + p.h * 0.1,
     y = p.y - p.h * 0.74,
     d = Math.min(devicePixelRatio || 1, 1.5);
