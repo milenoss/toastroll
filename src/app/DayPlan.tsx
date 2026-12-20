@@ -198,6 +198,7 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
     catch (e) { toast(errMsg(e)); }
   });
 
+  const barOn = day.moments.some(m => m.day === sel?.day && lateOnRow(day, ev, m));
   return (
     <div className="dayplan">
       <div className="dp-head">
@@ -224,7 +225,8 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
         <div className="btns"><button className="btn small" autoFocus onClick={undoDelete}>Undo</button>{/* not disabled while busy: it mounts mid-delete and must take focus; run() ignores taps meanwhile */}<button className="btn ghost small" onClick={() => setDeleted(null)}>Done</button></div>
       </div>}
       {basics && <Basics ev={ev} day={day} reload={reload} close={() => setBasics(false)} />}
-      {result && <ShiftPanel {...result} canUndo={day.can_undo} reload={reload} done={() => setResult(null)} onUndo={r => setResult({ r, head: 'Undone. The times are back.' })} />}
+      {/* with the wedding-day bar on screen the result shows under it, where the tap was */}
+      {result && !barOn && <ShiftPanel {...result} canUndo={day.can_undo} reload={reload} done={() => setResult(null)} onUndo={r => setResult({ r, head: 'Undone. The times are back.' })} />}
       {!empty && <CalTiles ps={ps} sel={sel.day} pick={d => { setSel(d); setRename(null); }} add={() => setAddPlan(true)} />}
       {empty ? <Templates ev={ev} reload={reload} add={() => setSheet('new')} /> : [sel.day].map(d => (
         <section key={d} className="tl" aria-labelledby="plan-h">
@@ -244,6 +246,7 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
           {day.moments.some(m => m.day === d) && <DayStage ms={day.moments.filter(m => m.day === d)} picked={picked} setPicked={setPicked} />}
           {day.moments.some(m => m.day === d && lateOnRow(day, ev, m)) && <LateBar day={day} ms={day.moments.filter(m => m.day === d && lateOnRow(day, ev, m))} picked={picked}
             other={late} setOther={setLate} done={(r, m, mins) => { shifted(r, m, mins); reload(); }} />}
+          {result && barOn && <ShiftPanel {...result} canUndo={day.can_undo} reload={reload} done={() => setResult(null)} onUndo={r => setResult({ r, head: 'Undone. The times are back.' })} />}
           {day.moments.some(m => m.day === d) && <div className="dn-moms">{day.moments.filter(m => m.day === d).map(m => {
             const done = live && finished(m, now), diff = m.start_min - m.planned_min, names = who(m.id);
             const row = (
