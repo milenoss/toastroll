@@ -302,7 +302,7 @@ describe('business plans API', () => {
     const no: [string, string, unknown?][] = [['GET', '/photos'], ['GET', '/event/replay'], ['GET', '/event/replay/day'], ['POST', '/event/show'], ['DELETE', '/event/show'], ['GET', '/event/budget'],
       ['PATCH', '/event/email', { email: 'new@x.co' }], ['POST', '/event/guest-code'], ['DELETE', '/event', { confirm: 'DELETE' }], ['POST', '/checkout'], ['POST', '/event/day/call-draft'], ['POST', '/event/day/call-draft/apply', {}],
       ['DELETE', '/event/day/call-draft'], ['POST', '/event/exported'], ['POST', '/event/connector'], ['PATCH', '/photos/x', { hidden: true }], ['DELETE', '/photos/x'], ['POST', '/event/restore'],
-      ['DELETE', '/event/org'], ['POST', '/event/org/join', { code: 'ABCDEFGH' }], ['POST', '/event/budget/lines', { title: 'x' }]];
+      ['DELETE', '/event/org'], ['PATCH', '/event', { cast: [] }], ['POST', '/event/org/join', { code: 'ABCDEFGH' }], ['POST', '/event/budget/lines', { title: 'x' }]];
     for (const [method, path, body] of no) { const r = await call(method, path, { ...m, body }); expect([method + path, r.status, r.j.error]).toEqual([method + path, 403, 'members_cannot']); }
     expect((await raw('POST', '/event/day/mood', { ...m, bytes: new Uint8Array(20) })).status).not.toBe(401);
     expect(await one<any>('SELECT email, guest_code FROM events WHERE id=?', W.id)).toMatchObject({ email: W.email });

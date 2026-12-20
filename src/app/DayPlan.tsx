@@ -609,7 +609,7 @@ function RenamePlan({ p, reload, close }: { p: Plan; reload: () => Promise<unkno
 export const hhmm = (min: number) => fmtTime(min % 1440).slice(0, 5);
 
 // start="title": a menu of actions, so focus the title, not the first action
-export function Sheet({ title, close, children, start }: { title: string; close: () => void; children: ReactNode; start?: 'title' }) {
+export function Sheet({ title, close, children, start, closeLabel = 'Close' }: { title: string; close: () => void; children: ReactNode; start?: 'title'; closeLabel?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null, el = ref.current;
@@ -628,7 +628,7 @@ export function Sheet({ title, close, children, start }: { title: string; close:
         else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
       }}>
         <div className="grab" aria-hidden />
-        <div className="sheet-head"><h2 className="h-sm" id="sheet-title" tabIndex={-1}>{title}</h2><button className="btn ghost small sheet-x" onClick={close}>Close</button></div>
+        <div className="sheet-head"><h2 className="h-sm" id="sheet-title" tabIndex={-1}>{title}</h2><button className="btn ghost small sheet-x" onClick={close}>{closeLabel}</button></div>
         {children}
       </div>
     </>

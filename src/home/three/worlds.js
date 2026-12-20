@@ -1666,7 +1666,7 @@ export function* founders(canvas, { still }) {
       asp = cam.aspect = w / h2;
       cam.updateProjectionMatrix();
     },
-    // the couple's own characters (dashboard picker): {skin, hair, style, outfit: 'gown' | 'navy' | 'light'}
+    // the couple's own characters (dashboard picker): {skin, hair, style, outfit: 'gown' | 'navy' | 'light'}; nothing = leave that one as they are
     recast(A, B) {
       const swap = (old, o) => {
         const n = dressUp(o);
@@ -1675,11 +1675,15 @@ export function* founders(canvas, { still }) {
         n.scale.copy(old.scale);
         n.visible = old.visible;
         two.remove(old);
+        old.traverse(x => {
+          x.geometry?.dispose();
+          x.material?.dispose?.();
+        });
         two.add(n);
         return n;
       };
-      b = swap(b, A);
-      m = swap(m, B);
+      if (A) b = swap(b, A);
+      if (B) m = swap(m, B);
       m.body.add(h);
     },
     enter(ms) {

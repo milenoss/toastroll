@@ -36,7 +36,7 @@ const scrub = (db: D1Database, ids: string, key: string | number, t: number) => 
   db.prepare(`DELETE FROM budget_lines WHERE event_id IN (${ids})`).bind(key),
   db.prepare(`DELETE FROM reminders WHERE event_id IN (${ids})`).bind(key),
   db.prepare(`DELETE FROM weather WHERE event_id IN (${ids})`).bind(key),
-  db.prepare(`UPDATE events SET home_cur=NULL, deleted_at=?2, email=NULL, prev_email=NULL, names=NULL, seating_json=NULL, poses_json=NULL, src=NULL, venue=NULL, coord_name=NULL, coord_phone=NULL, lat=NULL, lon=NULL, undo_json=NULL, call_draft_json=NULL, call_draft_at=NULL, hub_json=NULL, hub_published_at=NULL, mood_link=NULL WHERE id IN (${ids})`).bind(key, t),
+  db.prepare(`UPDATE events SET home_cur=NULL, deleted_at=?2, email=NULL, prev_email=NULL, names=NULL, seating_json=NULL, poses_json=NULL, src=NULL, venue=NULL, coord_name=NULL, coord_phone=NULL, lat=NULL, lon=NULL, undo_json=NULL, call_draft_json=NULL, call_draft_at=NULL, hub_json=NULL, hub_published_at=NULL, mood_link=NULL, cast_json=NULL WHERE id IN (${ids})`).bind(key, t),
 ];
 // never paid, nothing uploaded, a year past creation and wedding; bounded per run
 const STALE = `SELECT id FROM events WHERE is_template = 0 AND paid_at IS NULL AND deleted_at IS NULL AND MAX(created_at, unixepoch(date)) < ?1 - 365 * 86400
