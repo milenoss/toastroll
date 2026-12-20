@@ -68,7 +68,7 @@ export function Stage({ kind, arg = {}, sync, labels, pick, children, wait = 'Se
     const wake = () => { live.current.poke = performance.now(); run(); };
     const draw = (n: number) => {
       const dt = Math.min(60, Math.max(0, n - last)); last = n;
-      if (n - live.current.poke > 20000 && !busy) { frame = 0; return; } // rests after 20 quiet seconds
+      // no idle rest: the figures keep moving while the stage is on screen (it stops off screen and in a hidden tab)
       o.draw(dt, n);
       const w = el.clientWidth, h = el.clientHeight;
       for (const t of live.current.labels) {
