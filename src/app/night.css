@@ -229,10 +229,12 @@ html.dn body { background: none; color: #fff; font-size: 15px; line-height: 1.5;
   .dn-stage .stepper .w { display: none; }
   .dn-late > label { flex-basis: 100%; }
   .dn-late select { flex: 1; max-width: none; }
-  .dn-late .mins { width: 100%; flex-wrap: nowrap; }
+  .dn-late .mins { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dn-late .mins button { padding: 0; }
   .dn-late .mins > button, .dn-late .mins .more { flex: 1; min-width: 0; }
   .dn-late .mins .more > button { width: 100%; min-width: 0; }
   .dn .dn-moms { padding: 4px 14px; margin-inline: -4px; }
   .dn .dn-moms .travel { padding-left: 60px; }
 }
+@media (max-width: 360px) { .dn-late .mins { grid-template-columns: repeat(4, minmax(0, 1fr)); } .dn-late .mins .more { grid-column: 1 / -1; } }
 }
