@@ -70,10 +70,10 @@ export function lateHint(day: Day, ev: { date: string }, nowMs?: number): 'befor
   return venueNow(tz, nowMs) < wall(day.moments.map(m => m.day).sort()[0], 360) ? 'before' : 'after';
 }
 
-// Running late sits on a row only while the wedding is live, and only for items that can still move
+// Running late sits on every movable row while the wedding is live, from the first item (a late start shifts everything)
 export const lateOnRow = (day: Day, ev: { date: string }, m: Moment, nowMs?: number) => {
   const tz = day.basics.tz;
-  return !!tz && !m.fixed && weddingLive(day, ev, nowMs) && !finished(m, venueNow(tz, nowMs));
+  return !!tz && !m.fixed && weddingLive(day, ev, nowMs);
 };
 
 export function doneCounts(day: Day) {

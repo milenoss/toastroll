@@ -83,7 +83,7 @@ describe('weddingLive', () => {
     expect(lateOnRow(dayOf([m]), ev, m, at('2026-11-10T09:00:00Z'))).toBe(false); // days before
     expect(lateOnRow(dayOf([m], null), ev, m, on)).toBe(false); // no time zone
     expect(lateOnRow(dayOf([m]), ev, { ...m, fixed: 1 }, on)).toBe(false);
-    expect(lateOnRow(dayOf([m]), ev, m, at('2026-11-14T11:00:00Z'))).toBe(false); // finished 10:30
+    expect(lateOnRow(dayOf([m]), ev, m, at('2026-11-14T11:00:00Z'))).toBe(true); // finished items can still be moved
   });
   it('lateHint says why Running late is missing: before the first day, after the last, nothing while live', () => {
     const full = (moments: ReturnType<typeof mo>[], tz: string | null = 'UTC', plan = 'full') => ({ basics: { tz }, moments, plan }) as never;
