@@ -184,6 +184,7 @@ html.dn body { background: none; color: #fff; font-size: 15px; line-height: 1.5;
 .dn .dn-moms { background: #fff; color: var(--ink); border-radius: 24px; padding: 6px 18px; box-shadow: 0 30px 60px -30px #000c, 0 0 0 1px #ffffff10; }
 .dn .dn-moms > .mom:first-child { border-top: 0; }
 .dn .dn-moms .mom { border-color: #e7e8f0; }
+.dn .dn-moms .mom .t s { color: var(--lichen); }
 .dn .dn-moms .mom.on { background: var(--vellum); border-radius: 14px; }
 /* the open menu goes on its own full-width line under the row, inside the card */
 .dn .dn-moms .mom:has(.late-menu) .late { grid-column: 1 / -1; padding-top: 0; }
