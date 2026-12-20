@@ -17,6 +17,8 @@ import { setIntent, takeIntent, applied, type Intent } from './purchase';
 import { Home } from './Home';
 import { GuestTab } from './GuestTab';
 import { Menu, LABEL, MEMBER_HIDDEN, type Tab, type View } from './Menu';
+// sections already in the sample's look; the rest keep the light panel until their turn (docs/dashboard-screens.md)
+const OPEN: View[] = ['day'];
 import { Hero, useCast } from './Couple3D';
 import { weddingLive, daysToGo, countdown, type StepKey } from './homeData';
 
@@ -170,7 +172,7 @@ export function Dashboard() {
         {view === 'home' && !ev.is_template
           ? <Hero ev={ev} when={fullDate(ev.date)} left={countdown(n)} {...cast}><button className="btn invert" data-opener="hero-day" onClick={() => open('day')}>Open your plans</button></Hero>
           : <div className="dn-head"><h1 id="dash-h1" tabIndex={-1} className={view === 'home' ? 'h-lg' : undefined}>{ev.names}</h1>{view !== 'home' && <h2 id="section-h" tabIndex={-1} className="h-lg">{LABEL[view]}</h2>}</div>}
-        <div className={view === 'home' ? 'dn-home' : 'dn-panel'}>
+        <div className={view === 'home' ? 'dn-home' : OPEN.includes(view) ? 'dn-open' : 'dn-panel'}>
         {!ev.member && ev.who && ev.who !== 'couple' && !ev.paid_at && <div className="card" role="note">
           <p style={{ margin: 0 }}>{PRO_FREE}</p>
           <a href={BOOKING} target="_blank" rel="noopener">Book a 15-minute walkthrough →</a>
