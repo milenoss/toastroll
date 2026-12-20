@@ -571,27 +571,75 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
           });
       },
     ];
-    // any moment we have no scene for gets a lantern
-    for (let k = 0; k < spare; k++)
-      scenes.push(g => {
+    // dashboard only (spare > 0): getting ready, couple portraits, then little guest pairs for any other moment
+    const extra = [
+      g => {
         const a = new Group();
         g.add(a);
-        add(a, box(0.62, 0.08, 0.62, 0.03), wood, 0, 0.24, 0);
-        add(
-          a,
-          box(0.5, 0.78, 0.5, 0.06),
-          new MeshStandardMaterial({ color: '#ffd9a8', emissive: '#ff9d4a', emissiveIntensity: 0.75, roughness: 0.6 }),
-          0,
-          0.67,
-          0
-        );
-        for (const x of [-0.26, 0.26]) for (const z of [-0.26, 0.26]) add(a, box(0.05, 0.84, 0.05, 0.015), wood, x, 0.68, z);
-        add(a, new CylinderGeometry(0.1, 0.46, 0.26, 4), wood, 0, 1.2, 0).rotation.y = PI / 4;
-        add(a, new TorusGeometry(0.09, 0.016, 8, 24), brass, 0, 1.4, 0);
-        for (let i = 0; i < 9; i++) rose(a, i + k, Math.cos(i * 0.7) * 0.42, 0.25, Math.sin(i * 0.7) * 0.42, 0.07);
-        const l = glow(g, 0, 0.7, 0.3, 1.7);
-        return t => l.scale.setScalar(1.6 + 0.12 * Math.sin(t * 5 + k));
-      });
+        add(a, box(0.5, 0.05, 0.22, 0.02), wood, 0.05, 0.62, -0.42);
+        for (const x of [-0.17, 0.27]) add(a, new CylinderGeometry(0.02, 0.02, 0.42, 8), wood, x, 0.41, -0.42);
+        const mirror = add(a, new CylinderGeometry(0.2, 0.2, 0.02, 32), mat('#dfe6ff', { metalness: 1, roughness: 0.08 }), 0.05, 0.98, -0.5);
+        mirror.rotation.x = PI / 2;
+        mirror.scale.set(1, 1, 1.35);
+        add(a, new TorusGeometry(0.2, 0.02, 8, 32), brass, 0.05, 0.98, -0.49).scale.set(1, 1.35, 1);
+        for (let i = 0; i < 5; i++) rose(a, i, -0.12 + i * 0.03, 0.67, -0.4 + (i % 2) * 0.04, 0.035);
+        fuse(a);
+        const b = CAST.bride(),
+          f = GUEST.rosa();
+        small(g, b, 0.33, -0.05, 0.08, PI * 0.85);
+        small(g, f, 0.31, 0.3, 0.22, -0.7);
+        f.arms[0].to(-0.25, 1.5, 0.35);
+        return t => {
+          b.head.rotation.set(0, Math.sin(t * 0.6) * 0.12, 0);
+          f.arms[0].to(-0.25, 1.5 + Math.sin(t * 4) * 0.05, 0.35);
+          blink(b, t, 1);
+          blink(f, t, 4);
+        };
+      },
+      g => {
+        const p = pairOf('pair');
+        small(g, p, 0.33, -0.2, -0.05, 0.5);
+        const c = GUEST.sam();
+        small(g, c, 0.32, 0.4, 0.2, -1.1);
+        const cam = new Group();
+        g.add(cam);
+        cam.position.set(0.2, 0, 0.1);
+        cam.rotation.y = -1.1;
+        for (let i = 0; i < 3; i++) {
+          const l = add(cam, new CylinderGeometry(0.008, 0.008, 0.5, 6), mat('#2a2430'), Math.cos(i * 2.1) * 0.06, 0.44, Math.sin(i * 2.1) * 0.06);
+          l.rotation.set(Math.sin(i * 2.1) * 0.2, 0, -Math.cos(i * 2.1) * 0.2);
+        }
+        add(cam, box(0.16, 0.11, 0.08, 0.02), mat('#24222c'), 0, 0.72, 0);
+        add(cam, new CylinderGeometry(0.035, 0.04, 0.08, 16), mat('#8d90a0', { metalness: 0.7, roughness: 0.3 }), 0, 0.72, -0.07).rotation.x = PI / 2;
+        const fl = glow(g, 0.2 + Math.sin(-1.1) * -0.12, 0.74, 0.1 - Math.cos(-1.1) * 0.12, 0.5, '#e6ecff');
+        return t => {
+          MOVES.pair(p, t);
+          p.rotation.y = Math.sin(t * 0.55) * 0.15;
+          blink(p.b, t, 1);
+          blink(p.m, t, 2);
+          blink(c, t, 3);
+          fl.scale.setScalar((t * 0.4) % 1 < 0.04 ? 0.9 : 0.001);
+        };
+      },
+    ];
+    const PAIRS = [['theo', 'mei'], ['jack', 'rosa'], ['sam', 'nonna']];
+    for (let k = 0; k < spare; k++)
+      scenes.push(
+        extra[k] ||
+          (g => {
+            const [x, y] = PAIRS[k % 3],
+              l = GUEST[x](),
+              r = GUEST[y]();
+            small(g, l, 0.32, -0.18, 0, 0.45);
+            small(g, r, 0.32, 0.18, 0, -0.45);
+            return t => {
+              l.head.rotation.set(0, 0.3 + Math.sin(t * 0.9 + k) * 0.1, 0);
+              r.head.rotation.set(0, -0.3 + Math.sin(t * 0.8 + k + 1) * 0.1, 0);
+              blink(l, t, k);
+              blink(r, t, k + 2);
+            };
+          })
+      );
     for (let i = 0; i < N + spare; i++) {
       const g = new Group(),
         p = add(g, peg, stone);
@@ -614,6 +662,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
         add(g, new CylinderGeometry(0.03, 0.13, 0.08, 4), mat('#2a2430'), 0, 1.02, 0).rotation.y = PI / 4;
         const s = glow(g, 0, 0.88, 0, 1.3);
         g.s = s;
+        g.visible = !spare; // the dashboard path has no lanterns
         S.add(g);
         return g;
       });

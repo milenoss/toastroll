@@ -242,6 +242,8 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
           {full && !tz && day.moments.some(m => m.day === d) && <p className="note"><button className="link" onClick={() => setBasics(true)}>Add the venue time zone in Wedding details</button> to run the day live.</p>}
           {!day.moments.some(m => m.day === d) && <StartPlan key={d + sel.name} p={sel} reload={reload} />}
           {day.moments.some(m => m.day === d) && <DayStage ms={day.moments.filter(m => m.day === d)} picked={picked} setPicked={setPicked} />}
+          {day.moments.some(m => m.day === d && lateOnRow(day, ev, m)) && <LateBar day={day} ms={day.moments.filter(m => m.day === d && lateOnRow(day, ev, m))} picked={picked}
+            other={late} setOther={setLate} done={(r, m, mins) => { shifted(r, m, mins); reload(); }} />}
           {day.moments.some(m => m.day === d) && <div className="dn-moms">{day.moments.filter(m => m.day === d).map(m => {
             const done = live && finished(m, now), diff = m.start_min - m.planned_min, names = who(m.id);
             const row = (
@@ -268,10 +270,6 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
                 <div className="late">
                   {!!m.outdoor && !!m.planb && (full ? <button className="btn ghost small" aria-pressed={!!m.planb_on} aria-label={`Use plan B for ${m.title}`} disabled={busy} onClick={() => planbOn(m)}>Use plan B</button>
                     : <Unlock plan={day.plan} label="Use plan B" />)}
-                  {lateOnRow(day, ev, m) && <>
-                    <button className="btn ghost small" aria-expanded={late === m.id} onClick={() => setLate(late === m.id ? null : m.id)}>Running late</button>
-                    {late === m.id && <RunningLate m={m} plan={day.plan} close={() => setLate(null)} done={(r, mins) => { shifted(r, m, mins); reload(); }} />}
-                  </>}
                 </div>
               </div>
             );
@@ -424,7 +422,8 @@ function MorePanel({ close, items }: { close: () => void; items: { label: string
   );
 }
 
-function RunningLate({ m, plan, close, done }: { m: Moment; plan: EventSummary['plan']; close: () => void; done: (r: Shift, mins: number) => void }) {
+// extras: opened from the wedding-day bar, which already has +5 to +30, so only what the bar lacks
+function RunningLate({ m, plan, close, done, extras = false }: { m: Moment; plan: EventSummary['plan']; close: () => void; done: (r: Shift, mins: number) => void; extras?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [custom, setCustom] = useState('');
   const [locked, setLocked] = useState(plan !== 'full');
@@ -447,8 +446,8 @@ function RunningLate({ m, plan, close, done }: { m: Moment; plan: EventSummary['
         <span className="cap">Running late needs the Full wedding plan.</span>
         <Unlock plan={plan} label="Unlock" />
       </> : <>
-        <span className="eyebrow">Shift this and everything after</span>
-        <div className="btns">{[5, 10, 15, 30].map(x => <button key={x} className="btn small" disabled={busy} onClick={() => shift(x)}>+{x}</button>)}</div>
+        {!extras && <><span className="eyebrow">Shift this and everything after</span>
+        <div className="btns">{[5, 10, 15, 30].map(x => <button key={x} className="btn small" disabled={busy} onClick={() => shift(x)}>+{x}</button>)}</div></>}
         <button className="btn ghost small" disabled={busy} onClick={() => shift(-5)}>−5, ahead of time</button>
         {/* not a <form>: this menu also opens inside the item editor's form, and nested forms submit the page */}
         <div className="late-custom">
@@ -457,8 +456,7 @@ function RunningLate({ m, plan, close, done }: { m: Moment; plan: EventSummary['
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (ok) shift(n); } }} />
           <button type="button" className="btn small" disabled={busy || !ok} onClick={() => shift(n)}>Shift</button>
         </div>
-        <span className="note">Fixed-time items stay put.</span>
-
+        {!extras && <span className="note">Fixed-time items stay put.</span>}
       </>}
     </div>
   );
@@ -490,6 +488,29 @@ function DayStage({ ms, picked, setPicked }: { ms: Moment[]; picked: string | nu
         <button type="button" aria-label="Next moment" onClick={() => step(1)}>›</button>
       </div>
     </Stage>
+  );
+}
+
+// Running late as one bar, like the sample: from which moment, and by how much. Other opens the full menu (ahead of time, custom minutes).
+function LateBar({ day, ms, picked, other, setOther, done }: { day: Day; ms: Moment[]; picked: string | null; other: string | null; setOther: (id: string | null) => void; done: (r: Shift, m: Moment, mins: number) => void }) {
+  const [from, setFrom] = useState<string | null>(null), [busy, run] = useBusy(), [locked, setLocked] = useState(day.plan !== 'full');
+  const m = ms.find(x => x.id === (from ?? picked)) ?? ms[0];
+  const shift = (mins: number) => run(async () => {
+    try { done(await api<Shift>('/event/day/shift', { body: { moment_id: m.id, mins }, admin: true }), m, mins); }
+    catch (e) { if ((e as ApiError).status === 402) setLocked(true); else toast(errMsg(e)); }
+  });
+  return (
+    <div className="dn-late">
+      <label htmlFor="lfrom">Running late from</label>
+      <select id="lfrom" value={m.id} onChange={e => setFrom(e.target.value)}>{ms.map(x => <option key={x.id} value={x.id}>{fmtTime(x.start_min)} {x.title}</option>)}</select>
+      {locked ? <Unlock plan={day.plan} label="Unlock Running late" /> : <div className="mins" role="group" aria-label="Minutes late">
+        {[5, 10, 15, 30].map(n => <button key={n} type="button" disabled={busy} onClick={() => shift(n)}>+{n}</button>)}
+        <span className="more"><button type="button" aria-expanded={other === m.id} onClick={() => setOther(other === m.id ? null : m.id)}>Other</button>
+          {other === m.id && <RunningLate extras m={m} plan={day.plan} close={() => setOther(null)} done={(r, mins) => { setOther(null); done(r, m, mins); }} />}</span>
+
+      </div>}
+      <p className="note">Fixed-time items stay put. Suppliers see the new times on their pages.</p>
+    </div>
   );
 }
 
