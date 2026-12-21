@@ -39,10 +39,10 @@ const SUPPLIER = {
 };
 const LINE = {
   title: str('What the money is for', 80), category: { type: 'string', enum: CATEGORIES, description: 'Category' },
-  cur: str('ISO currency code of this line'), planned_c: int('Planned amount in minor units (cents)', 0), actual_c: int('Agreed or actual amount in minor units (cents)', 0),
+  cur: str('ISO currency code of this line'), planned_c: int('Planned amount in minor units (cents for EUR or USD; whole rupiah for IDR, whole yen for JPY)', 0), actual_c: int('Agreed or actual amount in minor units (cents for EUR or USD; whole rupiah for IDR, whole yen for JPY)', 0),
   note: str('Note', 300),
 };
-const PAYMENT = { amount_c: int('Amount in minor units (cents), above zero', 1), label: str('Label, e.g. Deposit', 60), due: str('Due date, YYYY-MM-DD'), paid: bool('Already paid') };
+const PAYMENT = { amount_c: int('Amount in minor units (cents for EUR or USD; whole rupiah for IDR, whole yen for JPY), above zero', 1), label: str('Label, e.g. Deposit', 60), due: str('Due date, YYYY-MM-DD'), paid: bool('Already paid') };
 const id = (what: string) => str(`Id of the ${what}, from get_day_plan or get_budget`);
 const enc = (v: unknown) => encodeURIComponent(String(v));
 const DELETE_ASK = ' Deleting cannot be undone: tell the couple what will go and call this only after they say yes.';
@@ -74,9 +74,9 @@ const RAW: Omit<Tool, 'annotations'>[] = [
     call: a => ({ method: 'POST', path: '/api/event/day/shift', body: { moment_id: a.moment_id, mins: a.mins } }), out: notified },
   { name: 'undo_shift', cls: 'sensitive', description: 'Undo the last shift_plan. Suppliers are told again. Two steps: call without confirm to get a preview, show it to the couple, then call again with the confirm from the preview (valid 10 minutes, once). Make the second call only after the couple says yes.', inputSchema: obj({ confirm: CONFIRM }),
     call: () => ({ method: 'POST', path: '/api/event/day/undo', body: {} }), out: notified },
-  { name: 'add_supplier', cls: 'write', description: 'Add a supplier (DJ, photographer, caterer...). Also creates their budget line. Send price_c (and price_cur) to record the agreed price. Their contact email cannot be set here.', inputSchema: obj({ ...SUPPLIER, price_c: int('Agreed price in minor units (cents); becomes the budget line\'s actual amount', 0), price_cur: str('ISO currency code of the price') }, ['name', 'role', 'lang']),
+  { name: 'add_supplier', cls: 'write', description: 'Add a supplier (DJ, photographer, caterer...). Also creates their budget line. Send price_c (and price_cur) to record the agreed price. Their contact email cannot be set here.', inputSchema: obj({ ...SUPPLIER, price_c: int('Agreed price in minor units (cents for EUR or USD; whole rupiah for IDR, whole yen for JPY); becomes the budget line\'s actual amount', 0), price_cur: str('ISO currency code of the price') }, ['name', 'role', 'lang']),
     call: ({ email, ...a }) => ({ method: 'POST', path: '/api/event/day/suppliers', body: a }), out: j => ({ id: j.id }) },
-  { name: 'update_supplier', cls: 'write', description: 'Change a supplier\'s details or agreed price (price_c in minor units, price_cur an ISO code). Email cannot be changed here.', inputSchema: obj({ id: id('supplier'), ...SUPPLIER, price_c: int('Agreed price in minor units (cents)', 0), price_cur: str('ISO currency code of the price') }, ['id']),
+  { name: 'update_supplier', cls: 'write', description: 'Change a supplier\'s details or agreed price (price_c in minor units, price_cur an ISO code). Email cannot be changed here.', inputSchema: obj({ id: id('supplier'), ...SUPPLIER, price_c: int('Agreed price in minor units (cents for EUR or USD; whole rupiah for IDR, whole yen for JPY)', 0), price_cur: str('ISO currency code of the price') }, ['id']),
     call: ({ id, email, ...b }) => ({ method: 'PATCH', path: `/api/event/day/suppliers/${enc(id)}`, body: b }) },
   { name: 'delete_supplier', cls: 'write', description: "Delete one supplier. Their phone page stops working and their call times and timeline tasks go. Their budget line stays, unlinked." + DELETE_ASK, inputSchema: obj({ id: id('supplier') }, ['id']),
     call: a => ({ method: 'DELETE', path: `/api/event/day/suppliers/${enc(a.id)}` }) },
@@ -112,10 +112,10 @@ const RAW: Omit<Tool, 'annotations'>[] = [
     } },
   { name: 'get_replay', cls: 'read', description: 'Replay: guest photos, videos and voice notes grouped under the day-plan moment they were taken in (Full plan). Groups in display order with counts; key is a moment id or before, between, after, unsorted, junk (probably accidental), or day when there is no plan.', inputSchema: obj({}),
     call: () => ({ method: 'GET', path: '/api/event/replay' }), out: (j: any) => ({ tz_missing: j.tz_missing, groups: j.groups }) },
-  { name: 'get_moment_media', cls: 'read', description: 'The media in one Replay group, in the order taken, 60 at a time: who uploaded it, kind (photo, video, note), capture time (epoch seconds) and how it was placed (exif, file, guess, pin). No media links.',
+  { name: 'get_moment_media', cls: 'read', description: 'The media in one Replay group, in the order taken, 60 at a time: kind (photo, video, note), capture time (epoch seconds) and how it was placed (exif, file, guess, pin). No media links.',
     inputSchema: obj({ key: str('Group key from get_replay'), offset: int('Skip this many; use next from the last page', 0) }, ['key']),
     call: a => ({ method: 'GET', path: `/api/event/replay/${encodeURIComponent(String(a.key))}?offset=${Number(a.offset) || 0}` }),
-    out: (j: any) => ({ next: j.next, items: j.items.map((i: any) => pick(i, ['id', 'kind', 'uploader_name', 'taken_at', 'src'])) }) },
+    out: (j: any) => ({ next: j.next, items: j.items.map((i: any) => pick(i, ['id', 'kind', 'taken_at', 'src'])) }) },
 ];
 // MCP hints: reads are read-only and repeatable; update_seating and the delete_ tools remove rows; the two shift tools email suppliers (open world).
 export const TOOLS: Tool[] = RAW.map(t => ({ ...t, annotations: {
@@ -162,7 +162,7 @@ export async function handleMcpBearer(req: Request, env: Env): Promise<Response>
     JOIN oauth_clients c ON c.id=g.client_id AND c.disabled_at IS NULL
     JOIN events e ON e.id=g.event_id
     WHERE t.hash=?1 AND t.kind='access' AND t.expires_at>?2`).bind(await secretHash(env, raw), t).first<Bound>();
-  if (!row || stateOf(row) === 'deleted') return unauthorized(true);
+  if (!row || ['deleted', 'delete_requested'].includes(stateOf(row))) return unauthorized(true); // a delete request stops assistants at once, as on the link
   const { g_id, g_scope, g_used, ...ev } = row;
   try {
     await hourly(env, 'mcp:' + ev.id, 1000); // the same per-wedding budget as the link

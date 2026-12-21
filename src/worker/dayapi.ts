@@ -205,7 +205,11 @@ const sameFp = (body: any, fp: string) => { if (body.fp !== undefined && body.fp
 // shared by shift and undo: save the new starts, then notify shared suppliers on the changed moments
 async function applyStarts(c: Ctx, ev: Event, moved: Moved[], undo: string | null) {
   const DB = c.env.DB;
-  await DB.batch([...moved.map(m => DB.prepare('UPDATE moments SET start_min=?, len_min=? WHERE id=? AND event_id=?').bind(m.start_min, m.len_min, m.id, ev.id)), DB.prepare('UPDATE events SET undo_json=? WHERE id=?').bind(undo, ev.id)]);
+  // undo_json is the plan's version: two shifts read at once, the second finds it changed and writes nothing (a batch is one transaction)
+  const same = '(SELECT undo_json FROM events WHERE id=?) IS ?';
+  const r = await DB.batch([...moved.map(m => DB.prepare(`UPDATE moments SET start_min=?, len_min=? WHERE id=? AND event_id=? AND ${same}`).bind(m.start_min, m.len_min, m.id, ev.id, ev.id, ev.undo_json)),
+    DB.prepare('UPDATE events SET undo_json=? WHERE id=? AND undo_json IS ?').bind(undo, ev.id, ev.undo_json)]);
+  if (!r[r.length - 1].meta.changes) fail(409, 'plan_changed', 'Someone else changed the plan at the same moment. Look at the new times, then try again.');
   const ids = moved.map(m => m.id), { sups, mine } = await toTell(DB, ev, ids);
   const notify = [];
   for (const s of sups) {
@@ -234,8 +238,7 @@ export function registerDay(on: (m: string, p: string, h: (c: Ctx) => Promise<Re
   // public: what a supplier's phone page polls
   on('GET', '/api/s/:token', async c => {
     const DB = c.env.DB;
-    if (!TOKEN.test(c.params[0])) fail(404, 'link_replaced', LINK_GONE); // never a real token: no rl row written
-    await hourly(c.env, 's:' + ipKey(c.req) + ':' + c.params[0], 600);
+    if (!TOKEN.test(c.params[0])) fail(404, 'link_replaced', LINK_GONE);
     const sup = await DB.prepare('SELECT id, event_id, name, role, lang FROM suppliers WHERE token=?').bind(c.params[0]).first<any>();
     const ev = sup && await DB.prepare('SELECT * FROM events WHERE id=?').bind(sup.event_id).first<Event>();
     const st = ev && stateOf(ev);
@@ -243,6 +246,8 @@ export function registerDay(on: (m: string, p: string, h: (c: Ctx) => Promise<Re
       await failedCode(c);
       fail(404, 'link_replaced', LINK_GONE);
     }
+    // counted only for a real link: made-up tokens never write a row (D1 has one writer for every wedding)
+    await hourly(c.env, 's:' + ipKey(c.req) + ':' + c.params[0], 600);
     const brand = await brandOf(c.env, ev!);
     if (ev!.plan !== 'full') return json({ locked: true, names: ev!.names, ...brand });
     const preview = await isCouple(c, ev!), t = now();
@@ -296,8 +301,9 @@ export function registerDay(on: (m: string, p: string, h: (c: Ctx) => Promise<Re
   on('POST', '/api/s/:token/done', async c => {
     const DB = c.env.DB, token = c.params[0];
     if (!TOKEN.test(token)) fail(404, 'link_replaced', LINK_GONE);
-    await hourly(c.env, 'sdone:' + ipKey(c.req) + ':' + token, 600);
     const sup = await DB.prepare('SELECT id, event_id, role FROM suppliers WHERE token=?').bind(token).first<any>();
+    if (!sup) { await failedCode(c); fail(404, 'link_replaced', LINK_GONE); }
+    await hourly(c.env, 'sdone:' + ipKey(c.req) + ':' + token, 600);
     const ev = sup && await DB.prepare('SELECT * FROM events WHERE id=?').bind(sup.event_id).first<Event>();
     const st = ev && stateOf(ev);
     if (!sup || !ev || ev.is_template || st === 'deleted' || st === 'delete_requested') {

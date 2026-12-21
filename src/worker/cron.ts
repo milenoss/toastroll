@@ -121,12 +121,17 @@ export async function runCron(env: Env, maxKeys = MAX_KEYS_PER_RUN) {
 
   // 2+3. events entering deletion, behind a circuit breaker
   await step('entering deletion', async () => {
-  const due = (await db.prepare(`SELECT id FROM events WHERE is_template = 0 AND deleting_at IS NULL AND deleted_at IS NULL
-    AND ((delete_requested_at IS NOT NULL AND delete_requested_at < ?1 - 7 * 86400) OR (expires_at IS NOT NULL AND expires_at + 30 * 86400 < ?1))`).bind(t).all<{ id: string }>()).results;
+  // asked for by the couple: always done (never behind the breaker). A disputed album is kept while the dispute is open.
+  const asked = (await db.prepare(`SELECT id FROM events WHERE is_template = 0 AND deleting_at IS NULL AND deleted_at IS NULL
+    AND delete_requested_at IS NOT NULL AND delete_requested_at < ?1 - 7 * 86400`).bind(t).all<{ id: string }>()).results;
+  // expired: at most the breaker's share a night, oldest first, so a busy wedding date slows deletion instead of stopping it
   const paid = (await db.prepare('SELECT COUNT(*) n FROM events WHERE paid_at IS NOT NULL AND is_template = 0 AND deleted_at IS NULL').first<{ n: number }>())!.n;
-  if (due.length > Math.max(10, paid * 0.02)) {
-    await operator(env, 'Cron circuit breaker tripped', `${due.length} events would enter deletion (paid live: ${paid}). Nothing was marked. Check expires_at logic, then mark by hand.`);
-  } else if (due.length) {
+  const cap = Math.floor(Math.max(10, paid * 0.02));
+  const expired = (await db.prepare(`SELECT id FROM events WHERE is_template = 0 AND deleting_at IS NULL AND deleted_at IS NULL AND delete_requested_at IS NULL
+    AND frozen_at IS NULL AND expires_at IS NOT NULL AND expires_at + 30 * 86400 < ?1 ORDER BY expires_at LIMIT ?2`).bind(t, cap + 1).all<{ id: string }>()).results;
+  if (expired.length > cap) await operator(env, 'Cron circuit breaker: deletions waiting', `More than ${cap} expired events are due (paid live: ${paid}). Marked the oldest ${cap} tonight; the rest follow on later nights. Check expires_at if this keeps happening.`);
+  const due = [...asked, ...expired.slice(0, cap)];
+  if (due.length) {
     await db.batch(due.map(e => db.prepare('UPDATE events SET deleting_at=? WHERE id=? AND deleting_at IS NULL').bind(t, e.id)));
     log.push(`entering deletion: ${due.map(e => e.id).join(', ')}`);
   }

@@ -8,6 +8,7 @@ import { momentEmoji } from './emoji';
 import { fmtTime, doneTime, type Moment } from '../worker/dayplan';
 import { doneCounts } from './homeData';
 import { Stage } from './Stage';
+import { roleName } from './SuppliersTab';
 
 const EN = LABELS.en;
 // "n of m taken" with a bar, as in the sample
@@ -107,6 +108,7 @@ export function ShotsTab({ day, reload }: { day: Day; reload: () => Promise<unkn
   const anyTime = shots.filter(s => !s.moment_id);
   return (
     <div className="dayplan ms">
+      <ShootStage day={day} n={n} m={m} />
       <MoodBoard day={day} reload={reload} />
       <section className="ms-sec">
         <div className="dp-head"><h3 className="ms-h">Shot list</h3>
@@ -125,6 +127,21 @@ export function ShotsTab({ day, reload }: { day: Day; reload: () => Promise<unkn
       {shot && <ShotSheet day={day} s={shot === 'new' ? null : shot} reload={reload} close={() => setShot(null)} />}
       {common && <CommonSheet day={day} reload={reload} close={() => setCommon(false)} />}
     </div>
+  );
+}
+
+// the shoot: the couple posing, up to two of their photographers around them. The photographer ticks shots on their own page;
+// the dashboard hears of it by reload or the wedding-day poll, so a rise in the count while this is open fires the flash
+function ShootStage({ day, n, m }: { day: Day; n: number; m: number }) {
+  const crew = day.suppliers.filter(s => s.role === 'photographer' || s.role === 'videographer').slice(0, 2), seen = useRef<number | null>(null);
+  const toSup = () => { location.hash = 'suppliers'; };
+  return (
+    <Stage kind="shoot" wait="Setting up the shoot…" pick={toSup} sync={o => {
+      o.crew(crew.length ? crew.map(s => ({ who: s.role === 'videographer' ? 'video' : 'elena' })) : [{ who: 'elena' }]); o.focus(-1);
+      if (seen.current !== null && n > seen.current) o.snap(performance.now());
+      seen.current = n; o.cheer(m > 0 && n === m);
+    }} labels={(crew.length ? crew.map(s => ({ key: s.id, name: `${s.name}, ${roleName(s.role)}. Open Suppliers`, text: <>{s.name}<b>{roleName(s.role)}</b></> }))
+      : [{ key: 'none', name: 'No photographer yet. Open Suppliers', text: <>No photographer yet</> }]).map((x, i) => ({ ...x, at: (o: any) => o.ready(i) ? o.at(i) : null, act: toSup }))} />
   );
 }
 

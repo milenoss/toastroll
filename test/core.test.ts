@@ -105,6 +105,11 @@ describe('payments against local D1', () => {
   it('a dispute freezes uploads; a forged webhook is refused', async () => {
     await hook('charge.dispute.created', { payment_intent: 'pi_2' });
     expect(stateOf(await ev('e1'))).toBe('frozen');
+    await hook('charge.dispute.closed', { payment_intent: 'pi_2', status: 'lost' });
+    expect(stateOf(await ev('e1'))).toBe('frozen');
+    await hook('charge.dispute.closed', { payment_intent: 'pi_2', status: 'won' }); // won: the album opens again
+    expect(stateOf(await ev('e1'))).toBe('open');
+    await hook('charge.dispute.created', { payment_intent: 'pi_2' });
     const r = await webhook(new Request('http://x', { method: 'POST', body: '{}', headers: { 'stripe-signature': `t=${now()},v1=deadbeef` } }), env);
     expect(r.status).toBe(400);
   });

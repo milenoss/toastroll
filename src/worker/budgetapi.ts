@@ -35,6 +35,8 @@ function payFields(b: any, full: boolean) {
   if (b.paid !== undefined) o.paid_at = b.paid ? now() : null;
   return o;
 }
+// paid_at = COALESCE(paid_at, ?): marking a paid payment paid again (another device) keeps its date
+const SETPAY = (o: Record<string, unknown>) => Object.keys(o).map(k => k === 'paid_at' && o[k] !== null ? 'paid_at = COALESCE(paid_at, ?)' : k + ' = ?').join(', ');
 
 // Queue the R2 keys of matching receipts for deletion, hand back their bytes, drop the rows.
 // where 'line' = all receipts of line `value`; 'id' = the one receipt `value`.
@@ -205,7 +207,7 @@ export function registerBudget(on: (m: string, p: string, h: (c: Ctx) => Promise
   on('PATCH', '/api/event/budget/payments/:id', async c => {
     const ev = await admin(c), o = payFields(c.body, false);
     if (!await c.env.DB.prepare('SELECT 1 FROM payments WHERE id=? AND event_id=?').bind(c.params[0], ev.id).first()) notFound();
-    if (Object.keys(o).length) await c.env.DB.prepare(`UPDATE payments SET ${SET(o)} WHERE id=? AND event_id=?`).bind(...Object.values(o), c.params[0], ev.id).run();
+    if (Object.keys(o).length) await c.env.DB.prepare(`UPDATE payments SET ${SETPAY(o)} WHERE id=? AND event_id=?`).bind(...Object.values(o), c.params[0], ev.id).run();
     return json({ ok: true });
   });
 

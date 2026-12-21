@@ -31,7 +31,7 @@ export const plain = (minor: number | null, cur: string) => {
   const d = decimals(cur), v = minor / 10 ** d;
   return minor % 10 ** d ? v.toFixed(d) : String(v);
 };
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const ymd = (d: Date) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD in the viewer's zone, as DayPlan
 const byDue = (a: Payment, b: Payment) => (a.due ?? '9') < (b.due ?? '9') ? -1 : 1;
 
 const Clip = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" /></svg>;
@@ -77,6 +77,11 @@ export function BudgetTab({ ev }: { ev: EventSummary }) {
   const missed = noRate;
   const late = !!next?.late;
   const open = sheet === 'new' ? null : b.lines.find(l => l.id === sheet);
+  const pct = T.actual.sum > 0 ? Math.min(100, Math.round(T.paid.sum / T.actual.sum * 100)) : 0;
+  const markPaid = (id: string) => run(async () => {
+    try { await api(`/event/budget/payments/${id}`, { method: 'PATCH', body: { paid: true }, admin: true }); await load(); toast('Marked paid'); }
+    catch (e) { toast(errMsg(e)); }
+  });
 
   const paySummary = (ps: Payment[], c: string) => {
     if (!ps.length) return { text: 'No payments yet', due: false };
@@ -90,19 +95,15 @@ export function BudgetTab({ ev }: { ev: EventSummary }) {
   return (
     <div className="dayplan">
       {head(true)}
-      <div className="bud-cards">
-        <div className="card bud-card"><span className="eyebrow">Planned</span><span className="bud-big">{big(T.planned)}</span>
-          {missed(T.planned) && <span className="bud-sub">{missed(T.planned)}</span>}</div>
-        <div className="card bud-card"><span className="eyebrow">Agreed</span><span className="bud-big">{big(T.actual)}</span>
+      <dl className="sum">
+        <div><dt>Agreed{T.planned.sum > 0 && `, of ${big(T.planned)}`}</dt><dd>{big(T.actual)}</dd>
           {missed(T.actual) && <span className="bud-sub">{missed(T.actual)}</span>}
-          {over > 0 && <span className="bud-alert">{over} {over === 1 ? 'cost' : 'costs'} over plan</span>}</div>
-        <div className="card bud-card"><span className="eyebrow">Paid · left to pay</span><span className="bud-big">{big(T.paid)}</span>
-          {missed(T.paid) && <span className="bud-sub">{missed(T.paid)}</span>}
-          <span className="bud-sub">{big(T.left)}{missed(T.left)} still to pay</span></div>
-        {next
-          ? <div className="card bud-card next"><span className="eyebrow">Next payment</span><span className={late ? 'bud-big bud-alert' : 'bud-big'}>{money(next.amount_c, next.cur)}</span><span className={late ? 'bud-alert' : undefined}>{next.title} · {fmtDay(next.due, true)}{late && ' · overdue'}</span></div>
-          : <div className="card bud-card"><span className="eyebrow">Next payment</span><span className="bud-big">Nothing due</span></div>}
-      </div>
+          {over > 0 && <span className="bud-sub bud-alert">{over} {over === 1 ? 'cost' : 'costs'} over plan</span>}</div>
+        <div><dt>Paid</dt><dd>{big(T.paid)}</dd>{missed(T.paid) && <span className="bud-sub">{missed(T.paid)}</span>}</div>
+        <div><dt>Left to pay</dt><dd>{big(T.left)}</dd>{missed(T.left) && <span className="bud-sub">{missed(T.left)}</span>}</div>
+        {T.actual.sum > 0 && <div className="bar" role="img" aria-label={`${pct}% paid`}><i style={{ width: pct + '%' }} /></div>}
+        <p className={late ? 'bud-next bud-alert' : 'bud-next'}>{next ? <>Next payment: <b>{money(next.amount_c, next.cur)}</b> to {next.title}, {fmtDay(next.due, true)}{late && ', overdue'}</> : 'Nothing due.'}</p>
+      </dl>
 
       {b.lines.length === 0 ? (
         <div className="empty">
@@ -114,35 +115,30 @@ export function BudgetTab({ ev }: { ev: EventSummary }) {
           <button className="btn small" onClick={() => setSheet('new')}>+ Add your first cost</button>
         </div>
       ) : (
-        <div className="tbl-wrap">
-          <table className="cmp bud-tbl">
-            <thead><tr><th>Cost</th><th className="num">Planned</th><th className="num">Agreed</th><th>Payments</th><th className="num">Files</th></tr></thead>
-            {groups.map(([cat, ls]) => { const sub = total(ls, 'actual'); return (
-              <tbody key={cat}>
-                <tr className="bud-grp"><th colSpan={2} scope="rowgroup">{CATEGORY_LABEL[cat]}</th>
-                  <td className="num">{big(sub)}{missed(sub)}</td><td colSpan={2} /></tr>
-                {ls.map(l => {
-                  const c = curOf(l), ps = paysOf(l.id), sum = paySummary(ps, c), files = b.receipts.filter(r => r.line_id === l.id).length;
-                  const act = l.actual_c ?? (ps.length ? lineSums(l, ps).actual : null);
-                  const conv = c !== home && act != null ? convert(act, c, home, rates) : null;
-                  return (
-                    <tr key={l.id} className="bud-row" onClick={() => setSheet(l.id)}>
-                      <td><button className="bud-open" onClick={() => setSheet(l.id)}>{l.title}</button>{l.supplier_id && <span className="pill">Supplier</span>}</td>
-                      <td className="num bud-muted">{l.planned_c != null ? money(l.planned_c, c) : '—'}</td>
-                      <td className="num">
-                        <div className={l.actual_c == null && act != null ? 'bud-muted' : undefined}>{act != null ? money(act, c) : '—'}</div>
-                        {conv != null && <div className="bud-sub">≈ {fmtMoney(conv, home, true)}</div>}
-                        {l.planned_c != null && l.actual_c != null && l.actual_c > l.planned_c && <div className="bud-sub bud-alert">{money(l.actual_c - l.planned_c, c)} over</div>}
-                      </td>
-                      <td className={sum.due ? 'bud-alert' : undefined}>{sum.text}</td>
-                      <td className="num"><span className="bud-clip"><Clip />{files}</span></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            ); })}
-          </table>
-        </div>
+        <table className="tbl bud-tbl">
+          <thead><tr><th>What</th><th className="r">Cost</th><th>Still to pay</th><th><span className="sr-only">Action</span></th></tr></thead>
+          <tbody>{groups.flatMap(([cat, ls]) => ls.map(l => {
+            const c = curOf(l), ps = paysOf(l.id), sum = paySummary(ps, c), files = b.receipts.filter(r => r.line_id === l.id).length;
+            const act = l.actual_c ?? (ps.length ? lineSums(l, ps).actual : null), cost = act ?? l.planned_c;
+            const conv = c !== home && cost != null ? convert(cost, c, home, rates) : null;
+            const unpaid = ps.filter(p => !p.paid_at);
+            return (
+              <tr key={l.id}>
+                <th scope="row"><button className="bud-open" onClick={() => setSheet(l.id)}>{l.title}</button>
+                  <span className="soft">{CATEGORY_LABEL[cat]}{l.supplier_id && ' · Supplier'}{files > 0 && <> · <span className="bud-clip"><Clip />{files}</span></>}</span></th>
+                <td className="r num">
+                  <div className={act == null ? 'bud-muted' : undefined}>{cost != null ? money(cost, c) : '—'}{act == null && cost != null && <span className="soft"> planned</span>}</div>
+                  {conv != null && <div className="bud-sub">≈ {fmtMoney(conv, home, true)}</div>}
+                  {l.planned_c != null && l.actual_c != null && l.actual_c > l.planned_c && <div className="bud-sub bud-alert">{money(l.actual_c - l.planned_c, c)} over</div>}
+                </td>
+                <td className={sum.due ? 'bud-alert' : undefined}>{sum.text === 'Paid' ? <span className="chip k">Paid</span> : sum.text}</td>
+                <td className="r">{unpaid.length === 1
+                  ? <button className="btn ghost small" disabled={busy} aria-label={`Mark ${l.title} paid`} onClick={() => markPaid(unpaid[0].id)}>Mark paid</button>
+                  : <button className="link" aria-label={`Open ${l.title}`} onClick={() => setSheet(l.id)}>Open</button>}</td>
+              </tr>
+            );
+          }))}</tbody>
+        </table>
       )}
 
       <p className="note" style={{ margin: 0 }}>

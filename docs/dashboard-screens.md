@@ -49,6 +49,43 @@ The sample has neither, so they use its pieces.
 - Guest page: settings on the left, phone preview on the right, updating as they type; on phones the preview is below. Pose ideas, publish, share stay.
 - Claude: a short page with the three steps and example questions, and a button to Settings, where `ConnectorBlock` (private link, unlock, new link, disconnect, connected assistants) stays unchanged and exported. Public help text saying "Settings → AI assistant" stays true.
 - Settings: new look only.
+- Built (21 Dec): Suppliers' "Arrives" is the first plan day's arrival ("–" if none); language under the name; contact and timeline count only in the sheet. Budget rows open the line's sheet; "Mark paid" shows when exactly one payment is unpaid, else "Open". The next payment is a line under the sums. Guest page preview shows typed text before Save, and the real guest-page sections (`GuestHub`). Claude's button opens Settings at the AI assistant card.
+
+## Supplier crew and Must-take shoot (Milen, 21 Dec: "suppliers should show the 3D characters, must-take should show photographers")
+Two new scenes on the same court as Voice notes and Music (`worlds` canvas, new `Kind`s `crew` and `shoot`). Both are extras like every stage: the rows below still do everything, and with WebGL off or 3D turned off they simply aren't there.
+
+**Suppliers: the crew.** Above the table, one 3D figure per supplier, standing in a loose arc and doing their homepage move.
+- Figure by role: photographer, videographer → Elena (camera); DJ, band, MC → Luca (headphones); caterer → João (tray); florist → Claire (bouquet); coordinator, venue, fireworks, other → Giulia (phone). Two of the same role look the same; their labels tell them apart.
+- Label over each figure: the supplier's name, and their role under it. Tap a figure or its label: that supplier's sheet opens, exactly as tapping their row does. The figure of the open sheet is lit up.
+- Order: the table's order. Up to six figures; with more, the first six and a line under the stage, "and n more in the list".
+- No suppliers: no stage, just today's empty state.
+- Adding, editing (a new role changes the figure) or removing a supplier shows in the crew without reload.
+
+**Must-take photos: the shoot.** At the top of Must-take, above the mood board: the couple posing in the middle and the photographers around them on tripods, as in the Day plan's portraits scene.
+- One photographer per photographer or videographer supplier, up to two (Elena with a camera; a videographer stands at a tripod with a video camera). Label over each: their name.
+- None yet: one photographer figure anyway, labelled "No photographer yet"; tapping it opens Suppliers. Today's note stays.
+- The flash fires every few seconds. A shot ticked as taken (by the photographer, seen while the screen is open) fires every flash at once and the couple changes pose. With all shots taken, the couple cheers.
+- The "n of m taken" line stays under the stage as now.
+
+**Not in this change:** the couple's own characters, new supplier roles, sound.
+
+**Review findings (21 Dec) and how they are resolved:**
+1. Order is the rows' order as the server sends them; figures and labels are keyed by supplier id, so a figure only moves when its row moves.
+2. Code: new `makeCrew` and `makeShoot` in `worlds.js`, chosen by name in `prep`/`open` (not the voice fallback); `Kind` gains `crew` and `shoot`. `crew(list)` takes `[{id, kind}]`; `at(i)` places each label; the HTML label is the main tap target (keyboard reaches it), a tap on the figure is a second way. They reuse the cached people and the court on the one `worlds` canvas, so no new graphics context.
+3. The figure whose sheet is open stands on a soft light ring; nothing is lit with the sheet closed.
+4. Phones (≤ 480 px wide): the crew stands in two rows of three; labels show the name only, cut with "…" after 10 letters (full name and role in the label's accessible name); targets stay 44 px.
+5. The seventh supplier on is reached from its row, as now; the "and n more in the list" line is plain text.
+6. Shoot figures are at the Voice notes guests' size. Photographer: Elena with her camera. Videographer: a guest at the tripod camera from the Day plan portraits scene, with a small red light on it. With three or more, the first two in row order.
+7. "The couple" is the generic bride and groom pair from the homepage (`pairOf('pair')`), cycling its poses; not the couple's own characters.
+8. "No photographer yet" opens Suppliers with the menu's own screen change, for anyone who can see Must-take (members can see Suppliers too). It never adds anything.
+9. Only the photographer ticks shots (on their own page); the dashboard hears of it by reload or the wedding-day poll. So the flash fires when the taken count goes up while Must-take is open, from any source; opening the screen never fires it. (Changed while building, 21 Dec: the reviewed rule would never fire.) Un-ticking: the couple goes back to posing. Cheer only when the count reaches all of them and there is at least one shot.
+10. Reduced motion: figures hold still, no flash, the cheer is a still arms-up pose, the camera does not move.
+11. Criterion 9 includes visiting Suppliers and Must-take; criterion 3 (WebGL off, keyboard only) covers both scenes.
+
+**Acceptance criteria (added):**
+12. Each role shows its figure; tapping a figure opens the right supplier's sheet; seven suppliers show six figures and "and 1 more in the list"; adding, changing role and removing show without reload.
+13. Must-take shows one figure per photographer/videographer supplier (0 → "No photographer yet" that opens Suppliers, 3 → two figures); ticking a shot fires the flash; all taken → cheer.
+14. Criteria 1, 3, 9, 10 and 11 hold for both new scenes; reduced motion: no movement, flash off.
 
 ## Build order, each checked and committed on the branch
 A. Shared and Day plan. B. Seating. C. Photos, Voice notes, Must-take, Music. D. The rest. Milen looks after each; live when Milen says so.

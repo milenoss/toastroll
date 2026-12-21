@@ -15,14 +15,15 @@ import { BudgetTab } from './Budget';
 import { setIntent, takeIntent, applied, type Intent } from './purchase';
 import { Home } from './Home';
 import { GuestTab } from './GuestTab';
+import { ClaudeScreen } from './Claude';
 import { Menu, LABEL, MEMBER_HIDDEN, type Tab, type View } from './Menu';
 // sections already in the sample's look; the rest keep the light panel until their turn (docs/dashboard-screens.md)
-const OPEN: View[] = ['day', 'plan', 'photos', 'voice', 'music', 'shots'];
+const OPEN: View[] = ['day', 'plan', 'photos', 'voice', 'music', 'shots', 'suppliers', 'budget', 'guest', 'claude', 'settings'];
 import { Hero, useCast } from './Couple3D';
 import { weddingLive, daysToGo, countdown, type StepKey } from './homeData';
 
 
-const TABS: Tab[] = ['day', 'suppliers', 'music', 'shots', 'budget', 'plan', 'photos', 'voice', 'guest', 'settings'];
+const TABS: Tab[] = ['day', 'suppliers', 'music', 'shots', 'budget', 'plan', 'photos', 'voice', 'guest', 'claude', 'settings'];
 const toPro = () => { member.close(); go('/pro'); };
 // Replay's old address opens Photos, where its moments now are
 const fromHash = (): View => { let h = location.hash.slice(1) as Tab; if (h === 'replay') { history.replaceState(history.state, '', '#photos'); h = 'photos'; } return TABS.includes(h) ? h : 'home'; };
@@ -205,6 +206,7 @@ export function Dashboard() {
         {view === 'photos' && <PhotosScreen ev={ev} reload={load} openBasics={() => start('basics')} />}
         {view === 'voice' && <VoiceScreen ev={ev} open={open} />}
         {view === 'guest' && <GuestTab ev={ev} day={day} reload={load} reloadDay={loadDay} openBasics={() => start('basics')} poses={ev.member ? null : <PoseCard ev={ev} reload={load} />} />}
+        {view === 'claude' && <ClaudeScreen ev={ev} toLink={() => { open('settings'); setTimeout(() => document.getElementById('ai')?.scrollIntoView({ block: 'center' }), 120); }} />}
         {view === 'settings' && <Settings ev={ev} reload={load} openBasics={() => start('basics')} />}
         {/* ask only once the day is over and the album has had a photo (refundable = paid with no photo yet) */}
         {!ev.member && ev.paid_at && !ev.refundable && daysToGo(ev.date, ev.tz) < 0 && <TrustBox text="How did it go? A short review helps other couples find us." />}
@@ -364,7 +366,7 @@ export function ConnectorBlock({ ev, reload }: { ev: EventSummary; reload: () =>
     <p className="note" style={{ margin: '8px 0 0' }}>What it can do, with examples: <a className="link" href="/plan-your-wedding-with-ai" target="_blank" rel="noopener">AI assistant guide</a>. Every tool, its limits and side effects: <a className="link" href="/ai-connector" target="_blank" rel="noopener">connector reference</a>.</p>
   </details>;
   return (
-    <div className="card stack">
+    <div className="card stack" id="ai">
       <span className="eyebrow">AI assistant{ev.plan === 'full' && (ev.mcp_on || grants.length > 0) && ' · Connected'}</span>
       {ev.plan !== 'full' ? <>
         <p style={{ margin: 0 }}>Run your wedding from Claude or your AI assistant: ask what’s left to pay, add the first dance at 4pm, shift the day when the cars are late. Part of the Full wedding.</p>

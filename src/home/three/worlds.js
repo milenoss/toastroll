@@ -14,6 +14,7 @@ import {
   TorusGeometry,
   LatheGeometry,
   CircleGeometry,
+  RingGeometry,
   CapsuleGeometry,
   TubeGeometry,
   CatmullRomCurve3,
@@ -1320,13 +1321,230 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
     return w;
   }
 
+  // dashboard (docs/dashboard-screens.md): Suppliers' crew, one homepage figure per supplier; Must-take's shoot, the couple and their photographers
+  const ARMS = [
+    // the couple's poses: [bride left, bride right, groom left, groom right], bride and groom turn
+    [[-0.62, 1.72, 0.62, -0.6, -0.8, 0], [0.3, 1.62, 0.8, 0.9, -0.5, 0], [-0.3, 1.2, 0.74], [0.6, 1.5, 0.62, 0.6, -0.8, 0], 0.5],
+    [[-0.55, 2.5, 0.4], [0.3, 1.2, 0.5], [-0.5, 0.98, 0.2], [0.6, 1.5, 0.62, 0.6, -0.8, 0], 0.3],
+    [[-0.5, 0.98, 0.2], [0.5, 0.98, 0.2], [-0.5, 0.98, 0.2], [0.5, 0.98, 0.2], 0.05],
+    [[-0.8, 3, 0.2], [0.8, 3, 0.2], [-0.8, 3, 0.2], [0.8, 3, 0.2], 0.15], // cheer
+  ];
+  function videographer() {
+    const p = GUEST.sam(),
+      g = new Group(),
+      dark = mat('#2a2430');
+    g.add(p);
+    for (let i = 0; i < 3; i++) {
+      const l = add(g, new CylinderGeometry(0.025, 0.025, 1.55, 6), dark, Math.cos(i * 2.1) * 0.19, 0.68, 0.85 + Math.sin(i * 2.1) * 0.19);
+      l.rotation.set(Math.sin(i * 2.1) * 0.2, 0, -Math.cos(i * 2.1) * 0.2);
+    }
+    add(g, box(0.4, 0.34, 0.6, 0.05), mat('#24222c'), 0, 1.6, 0.85);
+    add(g, new CylinderGeometry(0.11, 0.13, 0.25, 16), mat('#8d90a0', { metalness: 0.7, roughness: 0.3 }), 0, 1.6, 1.25).rotation.x = PI / 2;
+    ball(g, mat('#e4473b', { emissive: '#ff2a1a', emissiveIntensity: 1.5 }), 0.14, 1.72, 1.05, 0.03);
+    p.arms[0].to(-0.3, 1.55, 0.7);
+    p.arms[1].to(0.3, 1.55, 0.7);
+    g.arms = p.arms;
+    g.head = p.head;
+    g.eyes = p.eyes;
+    g.body = p.body;
+    g.vid = true;
+    return g;
+  }
+  function* makeCrew(shoot) {
+    const w = court(),
+      S = w.scene;
+    S.fog.near = 24;
+    S.fog.far = 52;
+    w.sun.position.set(-8, 11, 9);
+    w.sun.intensity = 1.7;
+    w.hemi.intensity = 1.05;
+    const lamp = new PointLight('#ffae66', 8, 9, 1.5);
+    lamp.position.set(0, 3.5, 3);
+    S.add(lamp);
+    // figures are made once per look and kept, so a list change only moves them
+    const pool = {},
+      make = who => (who === 'video' ? videographer() : CAST[who]()),
+      fig = (who, n) => {
+        const k = who + n;
+        if (!pool[k]) {
+          const p = make(who),
+            g = new Group(),
+            h = new Group();
+          h.add(p);
+          g.add(h);
+          S.add(g);
+          pool[k] = { g, h, p, who, t0: 0, k: 0 };
+        }
+        return pool[k];
+      };
+    for (const who of shoot ? ['elena', 'video'] : ['elena', 'luca', 'joao', 'claire', 'giulia']) {
+      yield;
+      fig(who, 0).g.visible = false;
+    }
+    // phones: two rows of three (a narrow window, whatever its shape)
+    const rows = () => !shoot && G.length > 3 && VW < 560;
+    let G = [],
+      sel = -1,
+      pose = 0,
+      cheer = false,
+      shot = -1e9;
+    const ring = new Mesh(new RingGeometry(0.62, 0.86, 48), new MeshBasicMaterial({ color: '#ffd29a', transparent: true, opacity: 0, depthWrite: false }));
+    ring.rotation.x = -PI / 2;
+    ring.position.y = 0.02;
+    S.add(ring);
+    const spot = new PointLight('#ffb878', 0, 6, 1.6);
+    S.add(spot);
+    let pair = null,
+      flash = null,
+      flashes = [];
+    if (shoot) {
+      yield;
+      pair = pairOf('pair');
+      S.add(pair);
+      flash = new PointLight('#e6ecff', 0, 9, 1.4);
+      flash.position.set(0, 2.2, 2.5);
+      S.add(flash);
+      flashes = [0, 1].map(() => glow(S, 0, 0, 0, 0.6, '#e6ecff'));
+    }
+    const setPose = (i = cheer ? 3 : pose) => {
+      const [b0, b1, m0, m1, r] = ARMS[i];
+      pair.b.arms[0].to(...b0);
+      pair.b.arms[1].to(...b1);
+      pair.m.arms[0].to(...m0);
+      pair.m.arms[1].to(...m1);
+      pair.b.rotation.y = PI / 2 - 0.5 - (0.5 - r) * 2;
+      pair.m.rotation.y = -PI / 2 + 0.5 + (0.5 - r) * 2;
+    };
+    Object.assign(w, {
+      // list: [{ who }] in row order (crew: up to six; shoot: up to two photographers)
+      crew(list) {
+        const key = list.map(x => x.who).join();
+        if (key === w.key) return;
+        w.key = key;
+        const seen = {};
+        Object.values(pool).forEach(q => (q.g.visible = false));
+        G = list.map(x => {
+          const n = (seen[x.who] = (seen[x.who] ?? -1) + 1),
+            q = fig(x.who, n);
+          if (!q.k) q.t0 = performance.now();
+          return q;
+        });
+        w.layout();
+      },
+      snap(ms) {
+        shot = ms;
+        if (!cheer) pose = (pose + 1) % 3;
+        if (pair) setPose();
+      },
+      cheer(on) {
+        if (on === cheer) return;
+        cheer = on;
+        if (!on) pose = 0;
+        if (pair) setPose();
+      },
+      layout() {
+        const n = G.length;
+        G.forEach((q, i) => {
+          q.s = tall ? 0.5 : 0.62;
+          if (shoot) {
+            // around the couple, cameras on them
+            const x = (n < 2 ? 1 : i ? 1 : -1) * (tall ? 1.7 : 2.6),
+              z = tall ? 3 : 2.4;
+            q.g.position.set(x, 0, z);
+            q.g.rotation.y = Math.atan2(-x, -z);
+          } else if (rows()) {
+            // phones: two rows of three
+            const r = i < 3 ? 0 : 1,
+              m = r ? n - 3 : 3;
+            q.g.position.set((i - r * 3 - (m - 1) / 2) * 2.3, 0, r ? -1.9 : 0);
+            q.g.rotation.y = 0;
+          } else {
+            const x = (i - (n - 1) / 2) * (tall ? 1.75 : 3);
+            q.g.position.set(x, 0, -Math.abs(x) * 0.22);
+            q.g.rotation.y = -x * 0.08;
+          }
+        });
+        if (pair) pair.scale.setScalar(tall ? 0.55 : 0.62);
+        w.focus(sel);
+      },
+      focus(i) {
+        sel = i;
+        // fit the row (or the shoot) across the window, and a figure with its label top to bottom
+        const n = Math.max(G.length, 1),
+          wide = shoot ? (tall ? 5 : 7) : (Math.min(n, rows() ? 3 : 6) - 1) * (rows() ? 2.3 : 3) + 2.6,
+          h = Math.tan((17 * PI) / 180),
+          d = Math.max(wide / (2 * h * (VW / VH)), (shoot ? 4.6 : 4.2) / (2 * h)) + (rows() ? 3 : 0);
+        w.goal = { x: 0, y: shoot ? 0.8 : rows() ? 0.5 : 1, z: shoot ? 1.2 : rows() ? -0.95 : 0, d, p: shoot ? 0.38 : rows() ? 0.62 : 0.3, w: 0 };
+      },
+      enter(ms) {
+        G.forEach((q, i) => (q.t0 = ms + 150 + i * 150));
+        w.now = { ...w.goal, d: w.goal.d * 0.7 };
+        w.yaw = 0;
+      },
+      anchor(i) {
+        // two rows: the front row's labels go under their feet, so they don't sit on the back row's
+        const q = G[i].g.position;
+        return rows() && i < 3 ? v.set(q.x, q.y, q.z + 0.75) : v.set(q.x, q.y + G[i].s * 3.6, q.z);
+      },
+      ready: i => !!G[i] && G[i].k > 0.9,
+      hit() {
+        let best = -1,
+          bd = 0.8;
+        G.forEach((q, i) => {
+          const e = ray.ray.distanceToPoint(v.set(q.g.position.x, q.g.position.y + q.s * 1.6, q.g.position.z));
+          if (e < bd) {
+            bd = e;
+            best = i;
+          }
+        });
+        return best;
+      },
+      draw(dt, ms) {
+        const calm = still(),
+          t = calm ? 1.2 : ms / 1000;
+        G.forEach((q, i) => {
+          q.k = calm ? 1 : clamp((ms - q.t0) / 620);
+          q.g.visible = q.k > 0;
+          q.h.scale.setScalar(q.s * Math.max(0.001, pop(q.k)));
+          const p = q.p;
+          if (p.vid) p.head.rotation.set(0.1, Math.sin(t * 0.5 + i) * 0.08, 0);
+          else MOVES[q.who](p, t + i * 1.3, !shoot && i === sel && !calm ? 0.5 + 0.5 * Math.sin(t * 3) : 0);
+          blink(p, t, i);
+        });
+        const q = G[sel];
+        ring.material.opacity += ((q ? 0.8 : 0) - ring.material.opacity) * 0.15;
+        if (q) ring.position.set(q.g.position.x, 0.02, q.g.position.z), spot.position.set(q.g.position.x, 2.4, q.g.position.z + 1.8);
+        spot.intensity += ((q ? 9 : 0) - spot.intensity) * 0.08;
+        if (pair) {
+          if (!calm) MOVES.pair(pair, t);
+          pair.rotation.y = calm ? 0 : Math.sin(t * 0.55) * 0.12;
+          pair.position.y = cheer && !calm ? Math.abs(Math.sin(t * 6)) * 0.12 : 0;
+          blink(pair.b, t, 1);
+          blink(pair.m, t, 2);
+          // the flash: every few seconds, and at once when a shot is ticked
+          const f = calm ? 1 : Math.min(ms - shot, (t * 1000) % 4200);
+          const on = !calm && f < 140 ? 1 - f / 140 : 0;
+          flash.intensity = on * 30;
+          flashes.forEach((o, i) => {
+            const r = G[i];
+            o.material.opacity = r ? on : 0;
+            if (r) o.position.set(r.g.position.x * 0.85, (r.p.vid ? 1.6 : 2.4) * r.s, r.g.position.z * 0.85);
+          });
+        }
+        fly(w, dt, ms);
+        gl.render(S, w.cam);
+      },
+    });
+    return w;
+  }
+
   const made = {};
   return {
     get name() {
       return world && Object.keys(made).find(k => made[k] === world);
     },
     *prep(n) {
-      const w = n === 'day' ? yield* makeDay() : yield* makeVoice(n === 'music');
+      const w = n === 'day' ? yield* makeDay() : n === 'crew' || n === 'shoot' ? yield* makeCrew(n === 'shoot') : yield* makeVoice(n === 'music');
       yield gl.compileAsync(w.scene, w.cam);
       made[n] = w;
     },
@@ -1354,6 +1572,15 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
     },
     dance(flags) {
       world?.dance?.(flags);
+    },
+    crew(list) {
+      world?.crew?.(list);
+    },
+    snap(ms) {
+      world?.snap?.(ms);
+    },
+    cheer(on) {
+      world?.cheer?.(on);
     },
     label(a, b) {
       world?.label?.(a, b);

@@ -9,6 +9,7 @@ import { Sheet, LangSelect, Unlock, langName, PHONE, plans, hhmm, type Day, type
 // (plans and hhmm also serve the draft card below)
 import { fmtTime } from '../worker/dayplan';
 import { roleEmoji } from './emoji';
+import { Stage } from './Stage';
 
 const ROLES = { dj: 'DJ', band: 'Band', photographer: 'Photographer', videographer: 'Videographer', caterer: 'Caterer', fireworks: 'Fireworks', florist: 'Florist', venue: 'Venue', mc: 'MC', coordinator: 'Coordinator', other: 'Other' } as const;
 export const roleName = (r: string) => ROLES[r as keyof typeof ROLES] ?? r;
@@ -42,9 +43,9 @@ export function SuppliersTab({ ev, day, reload, focus, clearFocus }: { ev: Event
   });
 
   return (
-    <div className="dayplan">
+    <div className="dayplan sp">
       <div className="dp-head">
-        <span className="eyebrow">{day.suppliers.length} supplier{day.suppliers.length === 1 ? '' : 's'} · <a className="link" href="/wedding-run-of-show" target="_blank" rel="noopener">How supplier pages work</a></span>
+        <p className="sp-lead">Each one gets a page with their times, in their language. It changes when your day plan does. <a className="link" href="/wedding-run-of-show" target="_blank" rel="noopener">How supplier pages work</a></p>
         <div className="btns">
           {locked && <Unlock plan={day.plan} />}
           {canDraft && day.suppliers.length > 0 && <button className="btn small" disabled={drafting} onClick={draft}>{drafting ? 'Drafting…' : 'Draft call times'}</button>}
@@ -62,14 +63,13 @@ export function SuppliersTab({ ev, day, reload, focus, clearFocus }: { ev: Event
       {day.call_draft && <DraftCard ev={ev} day={day} reload={reload} />}
       {day.suppliers.length === 0 ? (
         <div className="empty"><span>No suppliers yet.</span><span className="cap">Add your DJ, band, photographer and anyone else working on the day. Each gets their own page with only their part.</span></div>
-      ) : (
-        <div className="tbl-wrap sup-tbl">
-          <table className="cmp">
-            <thead><tr><th>Name</th><th>Role</th><th>Language</th><th>Contact</th><th>Timeline items</th><th>Page</th><th>Link</th></tr></thead>
-            <tbody>{day.suppliers.map(s => <Row key={s.id} ev={ev} s={s} n={day.tasks.filter(t => t.supplier_id === s.id).length} locked={locked} on402={() => setNeedsFull(true)} edit={() => setEdit(s)} reload={reload} />)}</tbody>
-          </table>
-        </div>
-      )}
+      ) : (<>
+        <CrewStage sups={day.suppliers} open={edit && edit !== 'new' ? edit.id : null} pick={setEdit} />
+        <table className="tbl sp-tbl">
+          <thead><tr><th>Who</th><th>Arrives</th><th>Their page</th><th><span className="sr-only">Action</span></th></tr></thead>
+          <tbody>{day.suppliers.map(s => <Row key={s.id} ev={ev} s={s} locked={locked} on402={() => setNeedsFull(true)} edit={() => setEdit(s)} reload={reload} />)}</tbody>
+        </table>
+      </>)}
       {day.suppliers.length > 0 && <section className="card" style={{ display: 'grid', gap: 8 }}>
         <div className="dp-head"><span className="eyebrow">House rules</span><button className="btn ghost small" onClick={() => setRule('new')}>+ Rule</button></div>
         {day.rules.length === 0 ? <span className="note">Lines pinned to the top of chosen suppliers' pages, like "Sparklers are lit for the couple only" or "No bouquet toss".</span>
@@ -81,6 +81,19 @@ export function SuppliersTab({ ev, day, reload, focus, clearFocus }: { ev: Event
       {rule && <RuleSheet r={rule === 'new' ? null : rule} reload={reload} close={() => setRule(null)} />}
       {edit && <SupplierSheet ev={ev} day={day} s={edit === 'new' ? null : edit} reload={reload} close={() => setEdit(null)} />}
     </div>
+  );
+}
+
+// the crew: one homepage figure per supplier, in row order, up to six; tapping one opens their sheet like their row does
+const FIGURE: Record<string, string> = { photographer: 'elena', videographer: 'elena', dj: 'luca', band: 'luca', mc: 'luca', caterer: 'joao', florist: 'claire' };
+function CrewStage({ sups, open, pick }: { sups: Sup[]; open: string | null; pick: (s: Sup) => void }) {
+  const six = sups.slice(0, 6), sel = six.findIndex(s => s.id === open);
+  return (
+    <Stage kind="crew" wait="Calling the crew…" sync={o => { o.crew(six.map(s => ({ who: FIGURE[s.role] ?? 'giulia' }))); o.focus(sel); }} pick={i => six[i] && pick(six[i])}
+      labels={six.map((s, i) => ({ key: s.id, cls: 'crew', on: i === sel, name: `${s.name}, ${roleName(s.role)}`, text: <><span>{s.name}</span><b>{roleName(s.role)}</b></>,
+        at: (o: any) => o.ready(i) ? o.at(i) : null, act: () => pick(s) }))}>
+      {sups.length > 6 && <p className="more">and {sups.length - 6} more in the list</p>}
+    </Stage>
   );
 }
 
@@ -121,7 +134,7 @@ export function DraftCard({ ev, day, reload }: { ev: EventSummary; day: Day; rel
   );
 }
 
-function Row({ ev, s, n, locked, on402, edit, reload }: { ev: EventSummary; s: Sup; n: number; locked: boolean; on402: () => void; edit: () => void; reload: () => Promise<unknown> }) {
+function Row({ ev, s, locked, on402, edit, reload }: { ev: EventSummary; s: Sup; locked: boolean; on402: () => void; edit: () => void; reload: () => Promise<unknown> }) {
   const [busy, run] = useBusy();
   const [open, setOpen] = useState(false);
   // every way of sending the link marks it shared first; the server refuses (402) without the full plan
@@ -162,15 +175,14 @@ function Row({ ev, s, n, locked, on402, edit, reload }: { ev: EventSummary; s: S
     toast(r.emailed ? `Emailed ${s.name}` : `Couldn't email ${s.name} right now. Try WhatsApp or copy the link.`);
     reload();
   });
+  // shortcut: the first plan day's arrival only; several days show in the sheet
+  const arrives = [...(s.call_times ?? [])].filter(c => c.arrive_min != null).sort((a, b) => a.day < b.day ? -1 : 1)[0]?.arrive_min ?? null;
   return (
     <tr>
-      <th scope="row" data-label="Name">{s.name}</th>
-      <td data-label="Role"><span aria-hidden="true">{roleEmoji(s.role)} </span>{roleName(s.role)}</td>
-      <td data-label="Language">{langName(s.lang)}</td>
-      <td data-label="Contact">{[s.phone, s.email].filter(Boolean).join(' · ') || <span className="note">None</span>}</td>
-      <td data-label="Timeline items">{n}</td>
-      <td data-label="Page"><span className={'status ' + statusKind(s)}>{linkStatus(s)}</span></td>
-      <td data-label="Link">
+      <th scope="row"><b>{s.name}</b><span className="soft"><span aria-hidden="true">{roleEmoji(s.role)} </span>{roleName(s.role)} · {langName(s.lang)}</span></th>
+      <td className="num" aria-label={arrives == null ? 'No call time' : undefined}>{arrives == null ? '–' : fmtTime(arrives)}</td>
+      <td><span className={'chip ' + statusKind(s)}>{linkStatus(s)}</span></td>
+      <td className="r">
         {manual && <div className="field">
           <label htmlFor={'link-' + s.id}>Copy this link</label>
           <input id={'link-' + s.id} readOnly value={s.link} autoFocus onFocus={e => e.currentTarget.select()} />

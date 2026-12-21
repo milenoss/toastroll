@@ -4,6 +4,7 @@ import { getPlatformProxy } from 'wrangler';
 import { hmacHex, HttpError, json, now, type Env } from '../src/worker/lib';
 import { handleApi } from '../src/worker/api';
 import { handleMcp } from '../src/worker/mcp';
+import { revOf } from '../src/app/Planner';
 import worker from '../src/worker/index';
 
 // AI assistant connector: acceptance criteria 1-11
@@ -19,8 +20,8 @@ const keysDeep = (v: any, out = new Set<string>()): Set<string> => {
 describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains several handler calls through Miniflare; CI runners are slow
   let proxy: Awaited<ReturnType<typeof getPlatformProxy<Env>>>, env: Env;
   const FULL = 'ABCDEFGHJKMN', PHOTOS = 'PQRSTUVWXYZ2';
-  const call = async (method: string, path: string, opts: { code?: string; body?: unknown } = {}) => {
-    const req = new Request('http://app/api' + path, { method, headers: { ...(opts.code && { authorization: 'Bearer ' + opts.code }), 'content-type': 'application/json' }, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) });
+  const call = async (method: string, path: string, opts: { code?: string; body?: unknown; headers?: Record<string, string> } = {}) => {
+    const req = new Request('http://app/api' + path, { method, headers: { ...(opts.code && { authorization: 'Bearer ' + opts.code }), 'content-type': 'application/json', ...opts.headers }, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) });
     const r = await handleApi(req, env).catch(e => { if (e instanceof HttpError) return json({ error: e.code, message: e.message }, e.status); throw e; });
     return { status: r.status, j: (await r.json()) as any };
   };
@@ -279,6 +280,19 @@ describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains 
     expect(JSON.parse(row.seating_json).tables[0]).toEqual({ id: 't1', name: 'Table 1', seats: 8 });
     expect(JSON.parse(row.seating_prev).guests[0].table).toBe('t1');
   });
+  it('the planner: its version matches the server version, and a save from before the AI change is refused', async () => {
+    const seen = (await call('GET', '/event/seating', { code: FULL })).j, mine = await revOf(seen); // the tab loads the plan
+    expect(mine).toBe(out(await tool(token, 'get_seating')).rev);
+    const s = out(await tool(token, 'get_seating'));
+    expect(out(await tool(token, 'update_seating', { rev: s.rev, tables: s.tables, guests: [{ ...s.guests[0], table: 't1' }, s.guests[1]] })).summary.moved).toEqual(['Aunt May → Table 1']);
+    const stale = { ...seen, guests: [...seen.guests, { id: 'g3', name: 'Dad', note: '', table: null }] };
+    const r = await call('PUT', '/event/seating', { code: FULL, body: stale, headers: { 'if-match': mine } });
+    expect([r.status, r.j.error]).toEqual([409, 'seating_changed']);
+    const now2 = (await call('GET', '/event/seating', { code: FULL })).j;
+    expect(now2.guests[0].table).toBe('t1'); // the AI's move survives
+    expect((await call('PUT', '/event/seating', { code: FULL, body: stale, headers: { 'if-match': await revOf(now2) } })).status).toBe(200); // with the fresh version it saves
+    expect((await call('PUT', '/event/seating', { code: FULL, body: seen, headers: { 'if-match': await revOf(stale) } })).status).toBe(200); // back as it was, for the tests below
+  });
 
   it('seating: refuses a stale rev, a missing guest, overfull tables and unknown tables; the plan stays as it was', async () => {
     const s = out(await tool(token, 'get_seating'));
@@ -319,7 +333,7 @@ describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains 
     expect(g.groups.length).toBeGreaterThan(0);
     const key = g.groups.find((x: any) => x.counts.photos > 0).key;
     const m = out(await tool(token, 'get_moment_media', { key }));
-    expect(m.items).toContainEqual({ id: 'rp1', kind: 'photo', uploader_name: 'Sam', taken_at: t, src: 'exif' });
+    expect(m.items).toContainEqual({ id: 'rp1', kind: 'photo', taken_at: t, src: 'exif' });
     expect(JSON.stringify([g, m])).not.toMatch(/url|thumb|http/);
     expect((await env.DB.prepare("SELECT mcp_calls FROM events WHERE id='f1'").first<any>()).mcp_calls).toBe(before + 2);
   });

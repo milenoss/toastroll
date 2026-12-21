@@ -10,8 +10,6 @@ import { momentEmoji, roleEmoji } from './emoji';
 import { fmtTime, sortMoments } from '../worker/dayplan';
 import type { Tab } from './Menu';
 
-const p2 = (n: number) => String(n).padStart(2, '0');
-const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
 
 const BANNER = {
   photos: 'Your suppliers are in. For $40 more, each of them gets their own page with the day in their language, your songs and your must-take photos, Replay puts every photo and guest voice note under its moment, and you can run the day from Claude or your AI assistant.',
@@ -44,7 +42,7 @@ export function Home({ ev, day, open, start, openPlan, reload }: { ev: EventSumm
   }, [ev.plan, lat]);
   const wm = wx?.status === 'ok' ? wx.warnings.map(w => ({ w, m: day?.moments.find(y => y.id === w.moment_id) })).filter(x => x.m) : [];
 
-  const today = localToday(), full = ev.plan === 'full';
+  const today = new Date().toLocaleDateString('en-CA'), full = ev.plan === 'full';
   const pics = d.photos !== undefined ? d.photos - (d.notes ?? 0) : undefined; // guest photos and videos, without voice notes
   const needs = needsYou({ budget: d.budget ?? null, day, seating: d.seating ?? null, today,
     jev: { full, available: !!ev.jev_available, on: !!ev.jev_on, date: ev.date } })

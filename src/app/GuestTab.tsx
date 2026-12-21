@@ -6,6 +6,7 @@ import { toast, useBusy, makeQr, shareAlbum } from './ui';
 import { fmtTime } from '../worker/dayplan';
 import { okLink } from '../worker/hub';
 import type { Day } from './DayPlan';
+import { GuestHub, type HubInfo } from './GuestHub';
 
 type Hub = { wear: string; stay: string; rsvp: string; fund: string };
 const fromEv = (ev: EventSummary): Hub => ({ wear: ev.hub?.wear ?? '', stay: ev.hub?.stay ?? '', rsvp: ev.hub?.rsvp ?? '', fund: ev.hub?.fund ?? '' });
@@ -52,7 +53,11 @@ export function GuestTab({ ev, day, reload, reloadDay, openBasics, poses }: {
   const dayName = (d: string) => day?.days.find(x => x.day === d)?.name || longDate(d);
   const link = `${location.origin}/e/${ev.guest_code}`;
 
-  return <div style={{ display: 'grid', gap: 16, maxWidth: 640 }}>
+  // the phone shows the typed text at once, before Save (Preview opens the saved page)
+  const hub: HubInfo = { ...f, venue: ev.venue || null, map: null, tz: null, schedule: items.filter(m => m.guest).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.start_min - b.start_min)
+    .map(m => ({ day: m.day, day_name: day?.days.find(x => x.day === m.day)?.name ?? null, start_min: m.start_min, len_min: m.len_min, title: m.title, place: m.place || null })) };
+
+  return <div className="gp"><div className="gp-l">
     <div className="card stack">
       <span className="status" role="status"><i />{ev.hub_published ? 'Published. Guests who scan your QR see this page.' : 'Not published yet. Guests only see the photo page.'}</span>
       <p className="note" style={{ margin: 0 }}>One QR for everything: put it on your invitations and your table cards. Guests see your schedule, the venue and the details below, and add their photos on the day.</p>
@@ -98,5 +103,14 @@ export function GuestTab({ ev, day, reload, reloadDay, openBasics, poses }: {
       </div>
       <p className="note" style={{ margin: 0 }}>{ev.state === 'unpaid' ? 'Print it on your invitations. Guests can add photos once you unlock the album.' : 'Print it on your invitations. Table cards are under Photos.'}</p>
     </div>
+  </div>
+    <aside className="gp-r" aria-label="What guests see">
+      <div className="ph"><div tabIndex={0} aria-label="Preview of your guest page">
+        <div className="top"><b>{ev.names}</b><p>{longDate(ev.date)}</p></div>
+        <section className="ph-add"><span className="btn block" aria-hidden="true">Add a photo</span></section>
+        <GuestHub hub={hub} />
+      </div></div>
+      <p className="gp-cap">{ev.hub_published ? 'Changes show here as you type. Guests see them once you save.' : 'Not published yet: guests see only the photo part until you publish. Changes show here as you type.'}</p>
+    </aside>
   </div>;
 }

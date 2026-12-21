@@ -168,6 +168,10 @@ export async function webhook(req: Request, env: Env) {
   } else if (evt.type === 'charge.dispute.created' && o.payment_intent) {
     await env.DB.prepare('UPDATE events SET frozen_at=?1 WHERE (stripe_payment_intent=?2 OR upgrade_pi=?2) AND frozen_at IS NULL').bind(now(), o.payment_intent).run();
     await operator(env, 'Dispute opened', `Payment ${o.payment_intent} disputed; uploads paused.`);
+  } else if (evt.type === 'charge.dispute.closed' && o.payment_intent) {
+    // won: open the album again. Lost: it stays frozen and Stripe's refund event relocks it
+    if (o.status === 'won') await env.DB.prepare('UPDATE events SET frozen_at=NULL WHERE stripe_payment_intent=?1 OR upgrade_pi=?1').bind(o.payment_intent).run();
+    await operator(env, 'Dispute closed', `Payment ${o.payment_intent}: ${o.status}.${o.status === 'won' ? ' Uploads open again.' : ''}`);
   }
   return json({ received: true });
 }
