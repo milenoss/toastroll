@@ -49,6 +49,7 @@ The sample has neither, so they use its pieces.
 - Guest page: settings on the left, phone preview on the right, updating as they type; on phones the preview is below. Pose ideas, publish, share stay.
 - Claude: a short page with the three steps and example questions, and a button to Settings, where `ConnectorBlock` (private link, unlock, new link, disconnect, connected assistants) stays unchanged and exported. Public help text saying "Settings → AI assistant" stays true.
 - Settings: new look only.
+- Built (21 Dec): Suppliers' "Arrives" is the first plan day's arrival ("–" if none); language under the name; contact and timeline count only in the sheet. Budget rows open the line's sheet; "Mark paid" shows when exactly one payment is unpaid, else "Open". The next payment is a line under the sums. Guest page preview shows typed text before Save, and the real guest-page sections (`GuestHub`). Claude's button opens Settings at the AI assistant card.
 
 ## Build order, each checked and committed on the branch
 A. Shared and Day plan. B. Seating. C. Photos, Voice notes, Must-take, Music. D. The rest. Milen looks after each; live when Milen says so.

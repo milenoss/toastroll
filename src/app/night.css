@@ -429,3 +429,74 @@ html.dn body { background: none; color: #fff; font-size: 15px; line-height: 1.5;
   .dn .ms .mood-grid { grid-template-columns: 1fr 1fr; }
 }
 }
+
+/* ---- Suppliers, Budget, Guest page, Claude, Settings (step D): the sample's white tables and cards on the night ---- */
+.dn :is(.sp-lead, .cl-lead) { margin: 0; max-width: 62ch; color: #d5d7ea; font-size: 16px; line-height: 1.5; }
+.dn .sp-lead .link { color: #fff; }
+.dn .dn-open :is(.tbl, .sum, .cl-card) { background: #fff; color: var(--ink); border-radius: 24px; box-shadow: 0 30px 60px -30px #000c; }
+.dn .dn-open .tbl { width: 100%; border-collapse: separate; border-spacing: 0; padding: 6px 18px; }
+.dn .tbl :is(th, td) { text-align: left; font-weight: 400; }
+.dn .tbl thead th { padding: 12px 10px 10px 4px; border-bottom: 1px solid #e7e8f0; color: var(--lichen); font-size: 14px; font-weight: 600; }
+.dn .tbl tbody :is(th, td) { height: 62px; padding: 10px 10px 10px 4px; border-bottom: 1px solid #e7e8f0; vertical-align: middle; }
+.dn .tbl tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.dn .tbl tbody th b, .dn .tbl .bud-open { display: block; min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; font-size: 16px; font-weight: 600; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+.dn .tbl .bud-open { display: flex; align-items: center; min-height: 44px; }
+.dn .tbl .soft { display: block; margin-top: 2px; color: var(--lichen); font-size: 14px; }
+.dn .tbl .r { text-align: right; }
+.dn .tbl td.r + td { padding-left: 30px; }
+.dn .tbl .num { font-weight: 600; font-variant-numeric: tabular-nums; }
+.dn .tbl .chip { display: inline-flex; align-items: center; min-height: 0; padding: 4px 10px; border: 0; border-radius: 99px; background: #eceef6; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dn .tbl .chip:is(.seen, .on, .k) { background: #dff1e4; color: #14532b; }
+.dn .tbl td.r .btns { justify-content: flex-end; align-items: center; }
+.dn .dn-open .tbl .btn:not(.ghost):not(.danger) { background: var(--ink); color: #fff; }
+.dn .dn-open .tbl .btn.ghost { background: var(--bone); color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.dn .dn-open .tbl :is(.link, .field label) { color: var(--ink); }
+.dn .tbl .bud-sub { display: block; color: var(--lichen); font-size: 13px; font-weight: 400; }
+.dn .dn-open .sum { display: grid; grid-template-columns: repeat(3, auto) 1fr; gap: 6px 40px; align-items: end; margin: 0; padding: 16px 22px; }
+.dn .sum dt { color: var(--lichen); font-size: 14px; }
+.dn .sum dd { margin: 0; font: 600 32px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
+.dn .sum .bud-sub { display: block; color: var(--lichen); font-size: 13px; }
+.dn .sum .bar { align-self: center; height: 8px; border-radius: 9px; background: #e7e8f0; overflow: hidden; }
+.dn .sum .bar i { display: block; height: 100%; border-radius: 9px; background: var(--ink); transition: width .5s; }
+.dn .sum .bud-next { grid-column: 1 / -1; margin: 6px 0 0; font-size: 15px; }
+.dn .gp { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
+.dn .gp-l { display: grid; gap: 16px; min-width: 0; }
+.dn .gp-l > .stack:not(.card) > h3, .dn .set-group > h3, .dn .cl-h { margin: 0; color: #fff; }
+.dn .gp-r { position: sticky; top: 24px; display: grid; gap: 12px; justify-items: center; }
+.dn .ph { width: min(300px, 100%); padding: 12px; border-radius: 44px; background: #0b0d26; box-shadow: 0 0 0 1px #ffffff1f, 0 30px 60px -30px #000c; }
+.dn .ph > div { height: 560px; overflow-y: auto; scrollbar-width: none; border-radius: 33px; background: #fff; color: var(--ink); }
+.dn .ph .top { padding: 44px 22px 26px; color: #fff; background: #14163c linear-gradient(#14163c, #3c3f8f); }
+.dn .bud-head .field label { color: #d5d7ea; }
+.dn .ph .top b { display: block; font: 600 30px/1.05 var(--serif); overflow-wrap: anywhere; }
+.dn .ph .top p { margin: 8px 0 0; font-size: 14px; }
+.dn .ph-add { padding: 16px 22px; border-bottom: 1px solid #e7e8f0; }
+.dn .dn-open .ph-add .btn { background: var(--ink); color: #fff; pointer-events: none; }
+.dn .ph .hub { margin: 0; padding: 6px 22px 22px; border-top: 0; font-size: 14px; }
+.dn .ph .hub :is(h2, h3, .h-sm) { color: var(--ink); font-size: 17px; }
+.dn .gp-cap { margin: 0; max-width: 300px; color: #d5d7ea; font-size: 14px; text-align: center; }
+.dn .cl { display: grid; gap: 24px; }
+.dn .cl-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.dn .dn-open .cl-card { display: grid; gap: 18px; padding: 22px; }
+.dn .cl h3 { margin: 0; font: 600 22px/1.2 var(--serif); }
+.dn .cl-steps { counter-reset: s; display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.dn .cl-steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+.dn .cl-steps li::before { content: counter(s); font: 600 24px/1.1 var(--serif); }
+.dn .dn-open .cl-card .btn { background: var(--ink); color: #fff; }
+.dn .cl-soft { margin: 0; color: var(--lichen); font-size: 14px; }
+.dn .cl-asks { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.dn .cl-asks li { padding: 12px 16px; border: 1px solid #ffffff2e; border-radius: 14px; background: #ffffff12; color: #fff; }
+@media (max-width: 1100px) { .dn .gp { grid-template-columns: 1fr; } .dn .gp-r { position: static; } }
+@media (max-width: 820px) { .dn .cl-two { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .dn .tbl thead { display: none; }
+  .dn .dn-open .tbl { padding: 4px 14px; }
+  .dn .tbl tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid #e7e8f0; }
+  .dn .tbl tbody tr:last-child { border-bottom: 0; }
+  .dn .tbl tbody :is(th, td), .dn .tbl td.r + td { height: auto; padding: 0; border: 0; }
+  .dn .tbl tbody tr > :nth-child(even) { text-align: right; }
+  .dn .sp-tbl td.r { grid-column: 1 / -1; }
+  .dn .sp-tbl td.r .btns { justify-content: flex-start; }
+  .dn .dn-open .sum { grid-template-columns: repeat(3, auto); gap: 6px 16px; padding: 14px 16px; }
+  .dn .sum dd { font-size: 22px; }
+  .dn .sum .bar { grid-column: 1 / -1; }
+}
