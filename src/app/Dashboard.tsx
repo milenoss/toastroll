@@ -200,7 +200,8 @@ export function Dashboard() {
         {view === 'budget' && <BudgetTab ev={ev} />}
         {view === 'plan' && <Seating />}
         {(view === 'photos' || view === 'voice') && !ev.member && <MemSeg view={view} open={open} />}
-        {view === 'photos' && status}
+        {/* Photos always shows the whole QR card, even after the wedding (Home folds it then) */}
+        {view === 'photos' && <Status ev={ev} confirming={confirming} reload={load} collapsed={false} />}
         {view === 'photos' && <PhotosScreen ev={ev} reload={load} openBasics={() => start('basics')} />}
         {view === 'voice' && <VoiceScreen ev={ev} open={open} />}
         {view === 'guest' && <GuestTab ev={ev} day={day} reload={load} reloadDay={loadDay} openBasics={() => start('basics')} poses={ev.member ? null : <PoseCard ev={ev} reload={load} />} />}
