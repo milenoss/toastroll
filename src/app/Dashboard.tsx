@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import './night.css';
 import { Replay, JevSwitch } from './Replay';
 import { createPortal } from 'react-dom';
 import { Nav, go, toast, TableCard, makeQr, shortUrl, useBusy, quiet, printSheet, TrustBox, shareAlbum, defaultPaper, PaperSeg, ago, copyLink, type Paper } from './ui';
@@ -15,15 +16,15 @@ import { BudgetTab } from './Budget';
 import { setIntent, takeIntent, applied, type Intent } from './purchase';
 import { Home } from './Home';
 import { GuestTab } from './GuestTab';
-import { weddingLive, daysToGo, countdown, venueToday, type StepKey } from './homeData';
+import { Menu, LABEL, MEMBER_HIDDEN, type Tab, type View } from './Menu';
+// sections already in the sample's look; the rest keep the light panel until their turn (docs/dashboard-screens.md)
+const OPEN: View[] = ['day'];
+import { Hero, useCast } from './Couple3D';
+import { weddingLive, daysToGo, countdown, type StepKey } from './homeData';
 
 type Person = { name: string | null; key: string; n: number };
 
-export type Tab = 'day' | 'suppliers' | 'music' | 'shots' | 'budget' | 'plan' | 'photos' | 'replay' | 'guest' | 'settings';
 const TABS: Tab[] = ['day', 'suppliers', 'music', 'shots', 'budget', 'plan', 'photos', 'replay', 'guest', 'settings'];
-const LABEL: Record<Tab, string> = { day: 'Your plans', suppliers: 'Suppliers', music: 'Music', shots: 'Must-take photos', budget: 'Budget', plan: 'Seating', photos: 'Photos', replay: 'Replay', guest: 'Guest page', settings: 'Settings' };
-type View = Tab | 'home';
-const MEMBER_HIDDEN: Tab[] = ['photos', 'replay', 'budget', 'settings'];
 const toPro = () => { member.close(); go('/pro'); };
 const fromHash = (): View => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'home'; };
 
@@ -50,6 +51,9 @@ export function Dashboard() {
   const [day, setDay] = useState<Day | null>(null);
   const [focus, setFocus] = useState<Focus>(null);
   const [banner, setBanner] = useState(() => { try { return !localStorage.getItem('toastroll.saved-ack'); } catch { return false; } });
+
+  useLayoutEffect(() => { document.documentElement.classList.add('dn'); return () => document.documentElement.classList.remove('dn'); }, []); // the dashboard's look (night.css)
+  const cast = useCast(ev);
 
   const load = useCallback(async () => {
     try { const e = await api<EventSummary>('/event', { admin: true }); setEv(e); return e; }
@@ -154,28 +158,27 @@ export function Dashboard() {
     } else open(({ budget: 'budget', plans: 'day', music: 'music', shots: 'shots', seating: 'plan', shared: 'suppliers' } as const)[s]);
   };
 
+  const foot = ev.member ? <button className="btn ghost small" onClick={toPro}>All weddings</button>
+    : <span className="tag">{({ unpaid: 'Free plan', open: ev.plan === 'full' ? 'Full wedding' : 'Album open', expired: 'Uploads closed', frozen: 'Uploads paused', delete_requested: 'Deletion scheduled', deleted: 'Deleted' } as const)[ev.state]}</span>;
   const status = <Status ev={ev} confirming={confirming} reload={load} collapsed={weddingPassed} />;
 
   return (
     <>
-      <Nav home={() => open('home')} right={ev.member ? <div className="nav-acts"><button className="btn ghost small" onClick={toPro}>All weddings</button></div>
-        : <div className="nav-acts"><button className="btn ghost small" aria-current={view === 'settings' ? 'page' : undefined} onClick={() => open('settings')}>Settings</button><SignOut /></div>} />
+      <div className="dn-sky" data-home={view === 'home' || undefined} aria-hidden="true" />
+      <div className="dn-top"><Nav home={() => open('home')} right={foot} /></div>
+      <Menu view={view} open={open} member={!!ev.member} foot={foot} />
       <main><section className="screen" style={{ gap: 32 }}>
         {ev.member && <p className="note" role="note" style={{ margin: 0 }}><b>{ev.org?.name}</b> · {ev.is_template ? 'House plan. Every couple you invite starts from a copy.' : ev.names} · <button className="link" onClick={toPro}>Back to all weddings</button></p>}
-        <div className="dash-head">
-          <div className="dash-who"><Stamp date={ev.date} tz={ev.tz} today={n === 0} />
-            <div><h1 id="dash-h1" tabIndex={-1} className="h-lg">{ev.names}</h1>{ev.venue && <p className="note" style={{ margin: 0 }}>{ev.venue}</p>}</div></div>
-          <div className="home-head-r">
-            {view === 'home' && !ev.is_template && <span className={'home-chip' + (n === 0 ? ' on' : '')}>{n === 0 && <span className="dot" aria-hidden="true" />}{countdown(n)}</span>}
-            <span className="tag">{({ unpaid: 'Free plan', open: ev.plan === 'full' ? 'Full wedding' : 'Album open', expired: 'Uploads closed', frozen: 'Uploads paused', delete_requested: 'Deletion scheduled', deleted: 'Deleted' } as const)[ev.state]}</span>
-          </div>
-        </div>
+        {view === 'home' && !ev.is_template
+          ? <Hero ev={ev} when={fullDate(ev.date)} left={countdown(n)} {...cast}><button className="btn invert" data-opener="hero-day" onClick={() => open('day')}>Open your plans</button></Hero>
+          : <div className="dn-head"><h1 id="dash-h1" tabIndex={-1} className={view === 'home' ? 'h-lg' : undefined}>{ev.names}</h1>{view !== 'home' && <h2 id="section-h" tabIndex={-1} className="h-lg">{LABEL[view]}</h2>}</div>}
+        <div className={view === 'home' ? 'dn-home' : OPEN.includes(view) ? 'dn-open' : 'dn-panel'}>
         {!ev.member && ev.who && ev.who !== 'couple' && !ev.paid_at && <div className="card" role="note">
           <p style={{ margin: 0 }}>{PRO_FREE}</p>
           <a href={BOOKING} target="_blank" rel="noopener">Book a 15-minute walkthrough →</a>
         </div>}
 
-        {view === 'home' ? <>
+        {view === 'home' && <>
           {confirming && status}
           {banner && !ev.member && (
             <div className="warn" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -186,7 +189,7 @@ export function Dashboard() {
           {!day && dayErr && <div className="card"><p className="note bad" role="alert">{dayErr}</p><div><button className="btn small" onClick={loadDay}>Retry</button></div></div>}
           <Home ev={ev} day={day} reload={load} open={open} start={start} openPlan={d => { open('day'); setFocus(d === 'add' ? 'add-plan' : `plan:${d}`); }} />
           {!confirming && !ev.member && status}
-        </> : <h2 id="section-h" tabIndex={-1} className="h-md">{LABEL[view]}</h2>}
+        </>}
         {view === 'photos' && status}
         {(view === 'day' || view === 'suppliers' || view === 'music' || view === 'shots') && !day && (dayErr
           ? <div className="card"><p className="note bad" role="alert">{dayErr}</p><div><button className="btn small" onClick={loadDay}>Retry</button></div></div>
@@ -203,20 +206,9 @@ export function Dashboard() {
         {view === 'settings' && <Settings ev={ev} reload={load} openBasics={() => start('basics')} />}
         {/* ask only once the day is over and the album has had a photo (refundable = paid with no photo yet) */}
         {!ev.member && ev.paid_at && !ev.refundable && daysToGo(ev.date, ev.tz) < 0 && <TrustBox text="How did it go? A short review helps other couples find us." />}
+        </div>
       </section></main>
     </>
-  );
-}
-
-function SignOut() {
-  const [ask, setAsk] = useState(false);
-  if (!ask) return <button className="btn ghost small" onClick={() => setAsk(true)}>Sign out</button>;
-  return (
-    <div className="signout">
-      <span className="cap">Have your code? <b>{fmtAdmin(adminCode.get())}</b></span>
-      <button className="btn small" onClick={() => { adminCode.clear(); go('/admin'); }}>Sign out</button>
-      <button className="btn ghost small" onClick={() => setAsk(false)}>Cancel</button>
-    </div>
   );
 }
 
@@ -608,20 +600,7 @@ function Settings({ ev, reload, openBasics }: { ev: EventSummary; reload: () => 
   );
 }
 
-// calendar tile beside the names; parts come from the date string (UTC noon), not a zone-shifted Date
-function Stamp({ date, tz, today }: { date: string; tz: string | null; today: boolean }) {
-  const d = new Date(date + 'T12:00:00Z'), f = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
-  const yr = date.slice(0, 4) !== venueToday(tz).slice(0, 4);
-  return (
-    <time className={'stamp' + (today ? ' on' : '')} dateTime={date}>
-      <span className="sr-only">{f({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
-      <span aria-hidden="true" className="stamp-m">{today ? 'Today' : f({ month: 'short' })}</span>
-      <span aria-hidden="true" className="stamp-d">{d.getUTCDate()}</span>
-      <span aria-hidden="true" className="stamp-w">{f({ weekday: 'short' })}{today && ' · ' + f({ month: 'short' })}</span>
-      {yr && <span aria-hidden="true" className="stamp-w">{date.slice(0, 4)}</span>}
-    </time>
-  );
-}
+const fullDate = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 // a couple links their wedding to a planner or venue with the 8-character join code the business made
 function JoinOrg({ reload }: { reload: () => Promise<unknown> }) {

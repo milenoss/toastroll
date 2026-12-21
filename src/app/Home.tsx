@@ -8,7 +8,7 @@ import { roleName, linkStatus } from './SuppliersTab';
 import { budgetTotals, seatingSummary, weddingLive, doneCounts, upcoming, needsYou, money, fmtDay, noRate, roadmap, STEPS, LOCKED, type Tot, type StepKey } from './homeData';
 import { momentEmoji, roleEmoji } from './emoji';
 import { fmtTime, sortMoments } from '../worker/dayplan';
-import type { Tab } from './Dashboard';
+import type { Tab } from './Menu';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };

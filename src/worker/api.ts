@@ -10,6 +10,7 @@ import { rev } from './seating';
 import { judgePhoto, jevReady } from './jev';
 import { cleanHub, guestHub, hubHasContent } from './hub';
 import { resolveTaken, assign, inOrder, kindOf, outsideDay, PINS, type RItem, type RMoment } from './replay';
+import { isCast, type Cast } from '../shared/cast';
 import { registerBudget, receiptUpload } from './budgetapi';
 import { registerDraft } from './draft';
 import { createCheckout, retrieveSession, unlock, webhook } from './stripe';
@@ -104,6 +105,7 @@ function summary(ev: Event, env?: Env) {
     mcp_on: !!ev.mcp_hash, mcp_used_at: ev.mcp_used_at, mcp_calls: ev.mcp_calls, mcp_first_at: ev.mcp_first_at,
     jev_on: !!ev.jev_on, jev_available: !!env?.TYPESAFE_API_KEY,
     hub: JSON.parse(ev.hub_json || '{}') as { wear?: string; stay?: string; rsvp?: string; fund?: string }, hub_published: !!ev.hub_published_at,
+    cast: ev.cast_json ? JSON.parse(ev.cast_json) as Cast : null,
   };
 }
 // what the couple sees about their business, and what a member sees of the couple (no email, show link, AI connector or refund state)
@@ -201,6 +203,7 @@ on('PATCH', '/api/event', async c => {
   if ('org_album' in b) { if (!ev.org_id) fail(409, 'no_org', "This wedding isn't planned by a business."); sets.push('org_album=?'); vals.push(b.org_album ? 1 : 0); }
   if ('poses_on' in b) { sets.push('poses_on=?'); vals.push(b.poses_on ? 1 : 0); }
   if ('jev_on' in b) { if (b.jev_on && (ev.plan !== 'full' || !c.env.TYPESAFE_API_KEY)) fail(402, 'needs_full', 'Sorting by picture needs the Full wedding plan.'); sets.push('jev_on=?'); vals.push(b.jev_on ? 1 : 0); if (b.jev_on && !ev.jev_on) { sets.push('jev_on_at=?'); vals.push(now()); } }
+  if ('cast' in b) { if (!isCast(b.cast)) fail(400, 'cast', 'Pick your characters from the choices shown.'); sets.push('cast_json=?'); vals.push(JSON.stringify(b.cast)); }
   if ('poses' in b) { sets.push('poses_json=?'); vals.push(cleanPoses(b.poses)); }
   // merged over what is stored: an editor sends only the fields it changed, so a planner's edit in another tab survives ('' clears one)
   if ('hub' in b) { const was = (() => { try { return JSON.parse(ev.hub_json || '{}'); } catch { return {}; } })(); const h = cleanHub(b.hub && typeof b.hub === 'object' && !Array.isArray(b.hub) ? { ...was, ...b.hub } : b.hub); sets.push('hub_json=?'); vals.push(h); ev.hub_json = h; }

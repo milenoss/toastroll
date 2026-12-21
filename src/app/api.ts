@@ -57,6 +57,7 @@ export type EventSummary = {
   guest_code: string; paid_at: number | null; expires_at: number | null; guests_can_view: boolean; refundable: boolean; delete_requested_at: number | null;
   poses: string[]; poses_on: boolean; jev_on?: boolean; jev_available?: boolean;
   hub?: { wear?: string; stay?: string; rsvp?: string; fund?: string }; hub_published?: boolean;
+  cast?: import('../shared/cast').Cast | null;
   plan: 'photos' | 'full' | null; venue: string | null; tz: string | null; lang: string;
   coord_name: string | null; coord_phone: string | null; who: 'couple' | 'planner' | 'venue' | null; show_token: string | null;
   mcp_on: boolean; mcp_used_at: number | null; mcp_calls: number; mcp_first_at: number | null;

@@ -16,13 +16,14 @@ export const finished = (m: Moment, now: number) => wall(m.day, m.start_min) + m
 
 export type Moved = Moment & { delta: number };
 
-// Running late: X and the unfinished, non-fixed items after it on its day move later, in start order.
+// Running late: X and the non-fixed items after it on its day move later, in start order. Finished-by-the-clock items move too:
+// when the day runs late they haven't really happened yet, and the couple picks X themselves. A day that's over (06:00 next morning) stays put.
 // A buffer on the way soaks up what it can (moves by what's left, shrinks by what it took, so its end stays put);
 // items after it move only by the rest. Running early (mins < 0) moves everything, buffers don't grow back.
 export function shiftPlan(ms: Moment[], fromId: string, mins: number, now: number) {
   const from = ms.find(m => m.id === fromId);
   if (!from) return { moved: [] as Moved[], clashes: [] as string[], absorbed: [] as { title: string; took: number }[], left: mins };
-  const later = ms.filter(m => m.day === from.day && m.start_min >= from.start_min && !m.fixed && !finished(m, now))
+  const later = ms.filter(m => m.day === from.day && m.start_min >= from.start_min && !m.fixed && now < wall(m.day, 360) + 1440)
     .sort((a, b) => a.start_min - b.start_min || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const moved: Moved[] = [], absorbed: { title: string; took: number }[] = [];
   let left = mins;

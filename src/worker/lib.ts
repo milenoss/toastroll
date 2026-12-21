@@ -32,7 +32,7 @@ export type Event = {
   show_token: string | null; show_seen_at: number | null;
   mcp_hash: string | null; mcp_used_at: number | null; mcp_calls: number; mcp_first_at: number | null;
   call_draft_json: string | null; call_draft_at: number | null;
-  jev_on?: number; jev_on_at?: number | null; hub_json?: string | null; hub_published_at?: number | null;
+  jev_on?: number; jev_on_at?: number | null; hub_json?: string | null; hub_published_at?: number | null; cast_json?: string | null;
   org_id?: string | null; is_template?: number; org_album?: number; admin_seen_at?: number | null;
 };
 

@@ -41,8 +41,9 @@ describe('dayplan', () => {
     expect([at(r, 'b2')!.start_min, at(r, 'b2')!.len_min]).toEqual([1165, 20]);
     expect(at(r, 'p')).toBeUndefined();
   });
-  it('a buffer that is finished or running', () => {
-    expect(shiftPlan(lombok(), 'sg', 15, wall(D, 1066)).moved.map(x => x.id)).toEqual(['sg', 'cp', 'bf', 'b2']); // b1 finished: skipped
+  it('a buffer that is earlier or running', () => {
+    expect(shiftPlan(lombok(), 'sg', 15, wall(D, 1066)).moved.map(x => x.id)).toEqual(['sg', 'cp', 'bf', 'b2']); // b1 is before Sangeet: stays
+    expect(shiftPlan(plan(), 'c', 10, wall(D, 23 * 60)).moved.map(x => x.id)).toEqual(['c', 'd', 's', 'f', 'l']); // late in the evening: past-by-the-clock items still move
     const r = shiftPlan(lombok(), 'b1', 10, wall(D, 1040)); // marking the running buffer itself late: it moves, takes nothing
     expect([at(r, 'b1')!.len_min, at(r, 'sg')!.delta]).toEqual([30, 10]);
   });
@@ -85,9 +86,9 @@ describe('dayplan', () => {
   it('negative shift (ahead of schedule) works', () => {
     expect(shiftPlan(plan(), 's', -5, now0).moved[0].start_min).toBe(21 * 60 - 5);
   });
-  it('tapped fixed or finished moment never moves', () => {
+  it('a fixed moment, or a day that is over, never moves', () => {
     expect(shiftPlan(plan(), 'w', 10, now0).moved.map(x => x.id)).not.toContain('w');
-    expect(shiftPlan(plan(), 'd', 10, wall(D, 21 * 60 + 1)).moved.map(x => x.id)).not.toContain('d');
+    expect(shiftPlan(plan(), 'd', 10, wall(D, 1440 + 360)).moved).toEqual([]);
   });
   it('checklist needs every supplier', () => {
     const c = checklist({ venue: 'V', tz: 'Z', moments: 1, suppliers: [{ assigned: 1, shared_at: 5 }, { assigned: 0, shared_at: null }] });

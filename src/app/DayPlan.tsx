@@ -12,6 +12,8 @@ import { sunTimes } from '../worker/sun';
 import { momentEmoji, roleEmoji, wxEmoji } from './emoji';
 import { roleName } from './SuppliersTab';
 import { lateOnRow, lateHint, weddingLive } from './homeData';
+import { Stage } from './Stage';
+import { standsFor } from '../shared/scenes';
 
 export type Sup = { id: string; name: string; role: string; lang: string; email: string | null; phone: string | null; token: string; shared_at: number | null; opened_at: number | null; seen_at: number | null; call_order: number | null; call_times?: { day: string; arrive_min: number | null; ready_min: number | null }[]; link: string; price_c: number | null; price_cur: string | null };
 export type Cue = { id: string; moment_id: string; song: string; artist: string | null; trigger_key: string | null; trigger_text: string | null; signal_by: string | null; link: string | null; done_at: number | null; done_by: string | null };
@@ -117,6 +119,7 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
   const empty = day.moments.length === 0 && !day.days.some(d => d.name);
   useEditing(!!sheet || basics || !!late || !!confirm || addPlan || rename != null);
   const [more, setMore] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null); // the moment the 3D looks at
   const live = !!tz && weddingLive(day, ev), hint = lateHint(day, ev); // finished items look done only on the day
   const { lat, lon } = day.basics, full = day.plan === 'full';
   const travel = travelRows(day.moments.map(m => m.planb_on ? { ...m, place: m.planb } : m), day.basics.venue);
@@ -195,6 +198,7 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
     catch (e) { toast(errMsg(e)); }
   });
 
+  const barOn = day.moments.some(m => m.day === sel?.day && lateOnRow(day, ev, m));
   return (
     <div className="dayplan">
       <div className="dp-head">
@@ -221,7 +225,8 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
         <div className="btns"><button className="btn small" autoFocus onClick={undoDelete}>Undo</button>{/* not disabled while busy: it mounts mid-delete and must take focus; run() ignores taps meanwhile */}<button className="btn ghost small" onClick={() => setDeleted(null)}>Done</button></div>
       </div>}
       {basics && <Basics ev={ev} day={day} reload={reload} close={() => setBasics(false)} />}
-      {result && <ShiftPanel {...result} canUndo={day.can_undo} reload={reload} done={() => setResult(null)} onUndo={r => setResult({ r, head: 'Undone. The times are back.' })} />}
+      {/* with the wedding-day bar on screen the result shows under it, where the tap was */}
+      {result && !barOn && <ShiftPanel {...result} canUndo={day.can_undo} reload={reload} done={() => setResult(null)} onUndo={r => setResult({ r, head: 'Undone. The times are back.' })} />}
       {!empty && <CalTiles ps={ps} sel={sel.day} pick={d => { setSel(d); setRename(null); }} add={() => setAddPlan(true)} />}
       {empty ? <Templates ev={ev} reload={reload} add={() => setSheet('new')} /> : [sel.day].map(d => (
         <section key={d} className="tl" aria-labelledby="plan-h">
@@ -238,10 +243,14 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
           {hint && <p className="note late-hint">{hint === 'before' ? 'Running late appears on each item from 06:00 on your first wedding day.' : 'The day is over, so Running late is off. You can still edit the plan.'}</p>}
           {full && !tz && day.moments.some(m => m.day === d) && <p className="note"><button className="link" onClick={() => setBasics(true)}>Add the venue time zone in Wedding details</button> to run the day live.</p>}
           {!day.moments.some(m => m.day === d) && <StartPlan key={d + sel.name} p={sel} reload={reload} />}
-          {day.moments.filter(m => m.day === d).map(m => {
+          {day.moments.some(m => m.day === d) && <DayStage ms={day.moments.filter(m => m.day === d)} picked={picked} setPicked={setPicked} />}
+          {day.moments.some(m => m.day === d && lateOnRow(day, ev, m)) && <LateBar day={day} ms={day.moments.filter(m => m.day === d && lateOnRow(day, ev, m))} picked={picked}
+            other={late} setOther={setLate} done={(r, m, mins) => { shifted(r, m, mins); reload(); }} />}
+          {result && barOn && <ShiftPanel {...result} canUndo={day.can_undo} reload={reload} done={() => setResult(null)} onUndo={r => setResult({ r, head: 'Undone. The times are back.' })} />}
+          {day.moments.some(m => m.day === d) && <div className="dn-moms">{day.moments.filter(m => m.day === d).map(m => {
             const done = live && finished(m, now), diff = m.start_min - m.planned_min, names = who(m.id);
             const row = (
-              <div className={'mom' + (done ? ' done' : '') + (m.buffer ? ' buffer' : '')}>
+              <div className={'mom' + (done ? ' done' : '') + (m.buffer ? ' buffer' : '') + (picked === m.id ? ' on' : '')} data-m={m.id}>
                 <button className="mom-main" onClick={() => setSheet(m)} aria-label={`Edit ${m.title}, ${fmtTime(m.start_min)}${done ? ', done' : ''}${nc(day.cues, m.id) ? `, ${nc(day.cues, m.id)} ${nc(day.cues, m.id) === 1 ? 'song' : 'songs'}` : ''}${nc(day.shots, m.id) ? `, ${nc(day.shots, m.id)} ${nc(day.shots, m.id) === 1 ? 'must-take photo' : 'must-take photos'}` : ''}${names.filter(x => x.at != null).map(x => `, ${x.n} done ${doneTime(x.at!, tz)}`).join('')}, opens details, duplicate and delete`}>
                   <span className="t">{fmtTime(m.start_min)}{diff !== 0 && <><s>{fmtTime(m.planned_min)}</s><span className="moved">{signed(diff)} min</span></>}</span>
                   <span>
@@ -264,17 +273,13 @@ export function DayPlanTab({ ev, day, reload, focus, clearFocus }: { ev: EventSu
                 <div className="late">
                   {!!m.outdoor && !!m.planb && (full ? <button className="btn ghost small" aria-pressed={!!m.planb_on} aria-label={`Use plan B for ${m.title}`} disabled={busy} onClick={() => planbOn(m)}>Use plan B</button>
                     : <Unlock plan={day.plan} label="Use plan B" />)}
-                  {lateOnRow(day, ev, m) && <>
-                    <button className="btn ghost small" aria-expanded={late === m.id} onClick={() => setLate(late === m.id ? null : m.id)}>Running late</button>
-                    {late === m.id && <RunningLate m={m} plan={day.plan} close={() => setLate(null)} done={(r, mins) => { shifted(r, m, mins); reload(); }} />}
-                  </>}
                 </div>
               </div>
             );
             const t = travel.find(x => x.afterId === m.id);
             return <Fragment key={m.id}>{row}{t && (t.gap >= 10 ? <p className="note travel">{t.gap} min to get from {t.from} to {t.to} · <a className="link" href={t.url} target="_blank" rel="noopener">Directions</a></p>
               : <p className="warn travel">{t.gap >= 0 ? `Only ${t.gap} min to get from ${t.from} to ${t.to}` : `Overlaps ${t.to} by ${-t.gap} min`}</p>)}</Fragment>;
-          })}
+          })}</div>}
         </section>
       ))}
       {createPortal(<RunDown ev={ev} day={day} ps={ps} />, document.body)}
@@ -420,7 +425,8 @@ function MorePanel({ close, items }: { close: () => void; items: { label: string
   );
 }
 
-function RunningLate({ m, plan, close, done }: { m: Moment; plan: EventSummary['plan']; close: () => void; done: (r: Shift, mins: number) => void }) {
+// extras: opened from the wedding-day bar, which already has +5 to +30, so only what the bar lacks
+function RunningLate({ m, plan, close, done, extras = false }: { m: Moment; plan: EventSummary['plan']; close: () => void; done: (r: Shift, mins: number) => void; extras?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [custom, setCustom] = useState('');
   const [locked, setLocked] = useState(plan !== 'full');
@@ -443,8 +449,8 @@ function RunningLate({ m, plan, close, done }: { m: Moment; plan: EventSummary['
         <span className="cap">Running late needs the Full wedding plan.</span>
         <Unlock plan={plan} label="Unlock" />
       </> : <>
-        <span className="eyebrow">Shift this and everything after</span>
-        <div className="btns">{[5, 10, 15, 30].map(x => <button key={x} className="btn small" disabled={busy} onClick={() => shift(x)}>+{x}</button>)}</div>
+        {!extras && <><span className="eyebrow">Shift this and everything after</span>
+        <div className="btns">{[5, 10, 15, 30].map(x => <button key={x} className="btn small" disabled={busy} onClick={() => shift(x)}>+{x}</button>)}</div></>}
         <button className="btn ghost small" disabled={busy} onClick={() => shift(-5)}>−5, ahead of time</button>
         {/* not a <form>: this menu also opens inside the item editor's form, and nested forms submit the page */}
         <div className="late-custom">
@@ -453,13 +459,66 @@ function RunningLate({ m, plan, close, done }: { m: Moment; plan: EventSummary['
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (ok) shift(n); } }} />
           <button type="button" className="btn small" disabled={busy || !ok} onClick={() => shift(n)}>Shift</button>
         </div>
-        <span className="note">Fixed-time items stay put.</span>
+        {!extras && <span className="note">Fixed-time items stay put.</span>}
       </>}
     </div>
   );
 }
 
-function ShiftPanel({ r, head, canUndo, reload, done, onUndo }: { r: Shift; head: string; canUndo: boolean; reload: () => Promise<unknown>; done: () => void; onUndo: (r: Shift) => void }) {
+// ---------- the 3D path of the open day (docs/dashboard-screens.md) ----------
+const small = () => !!globalThis.matchMedia?.('(max-width: 820px), (max-height: 500px)').matches;
+function DayStage({ ms, picked, setPicked }: { ms: Moment[]; picked: string | null; setPicked: (id: string | null) => void }) {
+  const stands = standsFor(ms.map(m => m.title)), on = ms.map((m, i) => ({ m, s: stands[i] })).filter((x): x is { m: Moment; s: number } => x.s !== null);
+  const cur = on.find(x => x.m.id === picked) ?? (small() ? on[0] : undefined), focus = cur ? cur.s : -1;
+  const key = useRef('');
+  const go = (id: string | null) => { setPicked(id); if (id && small()) document.querySelector(`.mom[data-m="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }); };
+  const step = (d: number) => { const i = on.findIndex(x => x === cur), n = on.length; go(on[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n].m.id); };
+  if (!on.length) return null;
+  return (
+    <Stage kind="day" sync={o => {
+      const k = on.map(x => `${x.s}:${x.m.start_min - x.m.planned_min}`).join() + '|' + focus;
+      if (k === key.current) return;
+      key.current = k;
+      o.order(on.map(x => x.s), on.map(x => Math.max(0, x.m.start_min - x.m.planned_min)));
+      o.focus(focus);
+    }} pick={i => { const x = on.find(y => y.s === i); if (x) go(x.m.id); }}
+      labels={on.map(({ m, s }) => ({ key: m.id, cls: m.fixed ? 'fix' : m.start_min !== m.planned_min ? 'moved' : '', on: cur?.m.id === m.id,
+        name: `${m.title}, ${fmtTime(m.start_min)}`, text: <>{m.title}<b>{fmtTime(m.start_min)}</b></>,
+        at: (o: any) => o.ready(s) && (focus < 0 || focus === s) ? o.at(s) : null, act: () => go(cur?.m.id === m.id && !small() ? null : m.id) }))}>
+      <div className="stepper">
+        <button type="button" aria-label="Previous moment" onClick={() => step(-1)}>‹</button>
+        <button type="button" className="w" onClick={() => go(null)}>Whole day</button>
+        <button type="button" aria-label="Next moment" onClick={() => step(1)}>›</button>
+      </div>
+    </Stage>
+  );
+}
+
+// Running late as one bar, like the sample: from which moment, and by how much. Other opens the full menu (ahead of time, custom minutes).
+function LateBar({ day, ms, picked, other, setOther, done }: { day: Day; ms: Moment[]; picked: string | null; other: string | null; setOther: (id: string | null) => void; done: (r: Shift, m: Moment, mins: number) => void }) {
+  const [from, setFrom] = useState<string | null>(null), [busy, run] = useBusy(), [locked, setLocked] = useState(day.plan !== 'full');
+  const m = ms.find(x => x.id === (from ?? picked)) ?? ms[0];
+  const shift = (mins: number) => run(async () => {
+    try { done(await api<Shift>('/event/day/shift', { body: { moment_id: m.id, mins }, admin: true }), m, mins); }
+    catch (e) { if ((e as ApiError).status === 402) setLocked(true); else toast(errMsg(e)); }
+  });
+  return (
+    <div className="dn-late">
+      <label htmlFor="lfrom">Running late from</label>
+      <select id="lfrom" value={m.id} onChange={e => setFrom(e.target.value)}>{ms.map(x => <option key={x.id} value={x.id}>{fmtTime(x.start_min)} {x.title}</option>)}</select>
+      {locked ? <Unlock plan={day.plan} label="Unlock Running late" /> : <div className="mins" role="group" aria-label="Minutes late">
+        {[5, 10, 15, 30].map(n => <button key={n} type="button" disabled={busy} onClick={() => shift(n)}>+{n}</button>)}
+        <span className="more"><button type="button" aria-expanded={other === m.id} onClick={() => setOther(other === m.id ? null : m.id)}>Other</button>
+          {other === m.id && <RunningLate extras m={m} plan={day.plan} close={() => setOther(null)} done={(r, mins) => { setOther(null); done(r, m, mins); }} />}</span>
+
+      </div>}
+      <p className="note">Fixed-time items stay put. Suppliers see the new times on their pages.</p>
+    </div>
+  );
+}
+
+function ShiftPanel(
+{ r, head, canUndo, reload, done, onUndo }: { r: Shift; head: string; canUndo: boolean; reload: () => Promise<unknown>; done: () => void; onUndo: (r: Shift) => void }) {
   const [busy, run] = useBusy();
   const emailed = r.notify.filter(x => x.emailed).map(x => x.name);
   return (
@@ -609,7 +668,7 @@ function RenamePlan({ p, reload, close }: { p: Plan; reload: () => Promise<unkno
 export const hhmm = (min: number) => fmtTime(min % 1440).slice(0, 5);
 
 // start="title": a menu of actions, so focus the title, not the first action
-export function Sheet({ title, close, children, start }: { title: string; close: () => void; children: ReactNode; start?: 'title' }) {
+export function Sheet({ title, close, children, start, closeLabel = 'Close' }: { title: string; close: () => void; children: ReactNode; start?: 'title'; closeLabel?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null, el = ref.current;
@@ -628,7 +687,7 @@ export function Sheet({ title, close, children, start }: { title: string; close:
         else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
       }}>
         <div className="grab" aria-hidden />
-        <div className="sheet-head"><h2 className="h-sm" id="sheet-title" tabIndex={-1}>{title}</h2><button className="btn ghost small sheet-x" onClick={close}>Close</button></div>
+        <div className="sheet-head"><h2 className="h-sm" id="sheet-title" tabIndex={-1}>{title}</h2><button className="btn ghost small sheet-x" onClick={close}>{closeLabel}</button></div>
         {children}
       </div>
     </>

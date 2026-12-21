@@ -1,0 +1,89 @@
+# Signed-in dashboard, steps 2 to 5: every screen like the sample
+
+Status: draft 20 Dec 2026, independently reviewed the same day (15 findings, resolved below; where a line below and the review section differ, the review section wins). Milen, same day: "redesign it all how it looks in sample dashboard for the features" (named: photos, voice recorder, table, must-take photos, day plan). Builds on step 1 (`docs/dashboard.md`), same branch. Phone first. Nothing is deployed before Milen has seen it.
+
+## Outcome
+Every section looks and moves like `/sample-dashboard`, with the couple's own data. Nothing a couple can do today is lost: what the sample doesn't have (it is a demo) moves into a row, a sheet or a "More" button in the sample's style.
+
+## Shared
+- The light panel goes. Sections sit on the night background in the sample's layout: heading with a one-line summary and at most two buttons, a 3D stage where the sample has one, then plain rows. Sheets stay light. Values come from `src/dash/style.css`; new rules go in `night.css` under `html.dn`, screen only.
+- One `Stage` component (`src/app/Stage.tsx`): takes a scene, labels and a pick handler; does sizing, drag to turn, HTML labels over the canvas, "Hide 3D" / "Show the 3D view" (remembered on this device). It draws only when on screen with the tab visible, keeps moving while seen (Milen, 20 Dec: resting froze the figures until a tap), and at most 1.6x pixels. Canvases live for the page's lifetime: the couple, one for day and voice, one for the room. Lost graphics memory or no WebGL: the stage goes away and the rows carry on; every action is possible without 3D.
+- Labels are real buttons. Stages are extras, never the only way to do something. Drag on a stage must not block scrolling the page on phones.
+- Menu: Home, Day plan, Seating, Photos, Voice notes, Suppliers, Music, Must-take photos, Budget, Guest page, Claude, Settings. Replay leaves the menu: its content is Photos by moment plus Voice notes, as in the sample. `#replay` opens Photos. Phones: bar unchanged; Photos and Voice notes are two halves of one switch at the top of both. Members: no Photos, Voice notes, Budget, Claude or Settings.
+
+## Day plan
+- Order: day tiles (only with more than one plan), heading and "Add a moment", stage, running late, rows. Weather and sunset line, warnings, plan B, travel gaps, golden hour, suppliers, songs and photo counts, "Done" and "Fixed time" stay on the rows. Templates, Wedding details, Print, Clear, Rename, Delete plan stay behind More.
+- Stage shows the open day's moments in order on the path, shifted by how late each is. Tap one (or arrows): the camera goes there and its row is marked. Tapping a row opens today's sheet.
+- Which scene: by title, using the rules in `emoji.ts`: ceremony, drinks, dinner, speeches, cake, first dance, sparklers, fireworks. Each scene is used once per day; every other moment gets a flower stand. Up to 20 moments in 3D (12 stands); later ones are in the list only. Sparklers and fireworks need separate rules. Logic in `src/shared/scenes.ts`, with a test.
+- Running late is one bar, as in the sample: "Running late from" + moment + 5, 10, 15, 30, and "Other" for today's full menu. Shown only when today's rules allow it (on the day; Full wedding, else Unlock), and it uses the existing shift call, result panel and Undo.
+
+## Seating
+- Left: search, Everyone / No chair, guest rows with note and table. Right: the 3D room with table numbers; tap a table to go in and see names on chairs. Choose a guest, then a table (stage, or the "Where should … sit?" buttons). Phones: stage first, then the list.
+- The room is built from the couple's own tables: `seating(canvas, { tables: [seats…] })`. No `tables` gives the 12 tables of 8 that the homepage and sample use, unchanged. Grid sized to the number of tables; table radius and chair spacing grow with seats. It is rebuilt when the number of tables or seats changes, after a short pause. Over 30 tables or 300 seats: no room, table cards instead.
+- A guest has a table, not a chair, in the saved plan. Chairs fill in list order. No data change, so the connector and Claude are unaffected.
+- Kept: edit guest and note, delete, paste and import, add, rename, seats, remove table, full-table refusal, undo, print, save status and retry, drag on computers (onto table rows). Table settings are in a sheet opened from the table; below the stage, the tables as cards with names, always there.
+- The free public planner keeps its present look and code path. `Planner.tsx` splits into the shared logic (a hook) and two views.
+
+## Photos
+- Heading "N from your guests", Download all, More (Select, Guests can see the album, From, Share or print, Sort by picture). The newest five on a string, then moment filters, then a tight grid. The viewer gets the sample's look and keeps hide, delete, next and previous.
+- Filters (Full wedding): All, then each moment that has photos, Before, After, Unsorted, and "Pocket shots". They use the existing Replay calls. In a filter, the viewer has "Move to". Pocket shots keeps "Keep" and "Hide all". Set time zone and "Sort existing photos" show as one row above. Other plans: All only, and one unlock line.
+- QR card, unpaid, frozen, expired, deletion and payment states: same content, new look.
+- Photos no longer lists voice notes. `GET /api/photos` gets `kind=media` or `kind=notes`; without it nothing changes, so Download all still includes voice notes.
+
+## Voice notes
+- The tape recorder stage, a now-playing bar (play, name, time, progress), then rows: name and the moment. Tap to play; the reels turn while it plays, and playing the next stops the last. "Only the two of you can hear them."
+- Each row: Move to, Download, Delete (with confirm).
+- The couple don't record here; guests do, from the QR code. So instead of the sample's "Record a test note" there is "Guests record from your QR code" with Share or print. Length is shown once the file has loaded, because it isn't stored.
+- The 3D moves to a made-up level, not the real sound, as in the sample's own notes: reading the sound of a file from another address can mute it.
+- Empty, and not on Full wedding: the still stage with what it is for, and QR or Unlock.
+
+## Must-take photos, and Music
+The sample has neither, so they use its pieces.
+- Must-take: the mood board hangs on the same string as Photos, then "n of m taken" with a progress bar, then shots as rows under their moment, must-haves starred, ticked ones struck through with who and when. Add common photos, Custom photo, Pinterest link, captions, remove: as now.
+- Music: playlists, then songs as rows by time. Same actions.
+
+## Suppliers, Budget, Guest page, Claude
+- Suppliers: the sample's table (Who, Arrives, Their page, action); on phones each is a row. Link status, WhatsApp, email, call times draft, rules, languages, new link and remove stay, in the supplier's sheet or below.
+- Budget: the three sums with the paid bar, then the table with "Mark paid" where one payment is left. Currencies, receipts, files, payments stay in the line's sheet.
+- Guest page: settings on the left, phone preview on the right, updating as they type; on phones the preview is below. Pose ideas, publish, share stay.
+- Claude: a short page with the three steps and example questions, and a button to Settings, where `ConnectorBlock` (private link, unlock, new link, disconnect, connected assistants) stays unchanged and exported. Public help text saying "Settings → AI assistant" stays true.
+- Settings: new look only.
+
+## Build order, each checked and committed on the branch
+A. Shared and Day plan. B. Seating. C. Photos, Voice notes, Must-take, Music. D. The rest. Milen looks after each; live when Milen says so.
+
+## Edge cases
+No moments, 1 moment, 40 moments, after midnight, two moments with the same title, several days. 0 tables, 1 table, 1 seat, 30 seats, 40 tables, two guests with the same name, long names. 0, 1 and 2,000 photos; only voice notes; a note that won't play; a file that failed. Names in any script. A change saved from another device while the stage is open. Reduced motion: no movement, camera jumps.
+
+## Acceptance criteria
+1. At 320x568, 375x667, 390x844, 844x390, 820x1180, 1024x768 and 1440x900: no sideways page scroll, nothing behind the bar, targets at least 44 px, text contrast at least 4.5:1, on every screen.
+2. Side by side with the sample at 390x844 and 1440x900, Day plan, Seating, Photos, Voice notes, Suppliers, Budget, Guest page have the same layout and look. Milen judges.
+3. Every action listed in "Kept" or "stay" above works, including with WebGL off and by keyboard only.
+4. Day: adding, deleting, moving and running late show in the stage and the rows, and survive reload.
+5. Seating: seating, moving, unseating show in the room, rows and cards, survive reload, and print is the same as before. The free planner is unchanged.
+6. Photos: each filter shows the same photos as Replay does today. Guests never get voice notes. Server tests for `kind`.
+7. Voice: plays, stops, one at a time, stops on leaving the screen; move, download and delete work.
+8. Members see no photos, voice notes, budget, Claude or settings, also by typing the address.
+9. Leaving and coming back 20 times makes no new graphics contexts and no page errors; 3D frames stay under 20 ms on this laptop.
+10. Homepage, `/sample-dashboard`, guest, supplier and free planner pages, and all printing unchanged. No orange, peach or yellow backgrounds, borders or underlines outside the 3D scenes.
+11. Typecheck, all tests and build pass.
+
+## Not in this change
+RSVP. Saving an exact chair for a guest. New data other than the `kind` filter. The couple's own characters inside the other scenes.
+
+## Review findings and how they are resolved
+1. **Photos keeps everything it has:** slideshow (`ShowBlock`), change guest code, photos kept until, open as guest, QR PNG, Unhide, Select with Save to phone and delete, the download progress / failed / retry card, "No album yet" and paid states. They sit in More, the QR sheet, or a row under the heading.
+2. **Hidden items:** shown only in All, with the Hidden flag and Unhide, as today. Moment filters use Replay, which leaves hidden ones out; their counts say so ("not counting hidden"). The viewer in a filter has Hide and Delete as well as Move to. Criterion 6 reads: each filter shows what Replay shows today.
+3. **Every Replay group is a filter** in the server's order: Before, each moment, Between moments, After, Unsorted, Pocket shots. When the only group is `day` (no moments or no time zone), no filters, and the existing "Set time zone" / "Add moments" line.
+4. **`kind` changes only `items`.** `total`, `notes` and `people` stay as now, so Download all, Home and From keep working. The grid shows `total − notes` as its count. Any other value of `kind` is ignored. Test in Vitest.
+5. **Claude:** see the Claude line above. Nothing moves out of Settings.
+6. **Addresses:** `View` gains `voice` and `claude`; `MEMBER_HIDDEN` gains both. `#replay` is rewritten to `#photos` with `replaceState`. Home's Replay card opens Photos, its Voice notes card and the `replay` need open Voice notes. While Voice notes is open the phone bar marks Photos (the sample's `tabOf`).
+7. **Seating room:** `seating(canvas, { tables })` gains `rebuild(tables)`, which disposes the old geometry, materials, textures and instanced meshes on the same renderer (one context, never a second renderer). The glow ring is sized to the seat total; grid, shadow box, fog and camera distances scale with the room size. 3D up to 24 tables and 12 seats a table; past that, table cards only. Homepage and sample call it without `tables` and get exactly today's room (checked by `check-home.mjs` and `check-dash.mjs`).
+8. **Day stage:** uses `order(ids, mins)` and `focus` only, never `late()`. Built once with `spare: 12`, `strip: true, solo: true`, on first visit to Day plan, not on Home. Only the fireworks scene keeps its own fixed spot; "Fixed time" on any other moment shows as the row tag and a lock on its label.
+9. **Voice:** no guests in the scene (it is built `solo`), just the recorder and reels. Fixed above.
+10. **Running late:** the bar's "Other" opens today's existing menu (−5, custom −120 to +240). The moment sheet keeps its route to it at any time, with Unlock if not Full. The bar shows when today's `lateOnRow` rules allow, else nothing.
+11. **Graphics on iPhone:** at most three contexts, as in the sample. A stage not visited for 60 seconds frees its context (`forceContextLoss`) and is rebuilt on return. Each stage handles losing its context by itself. Criterion 9 adds: checked in Safari on the iPhone simulator, and on a real iPhone before going live.
+12. **Text on night:** `night.css` gives light colours to `.note, .cap, .hint, .eyebrow, .field label, .switch, .link, .empty, .status`, tables, and rows when they sit on the night background. Cards and sheets stay light with dark text. Criterion 1's contrast check is run by script on every screen.
+13. **Voice length:** when the browser gives no duration, the row shows "–:–" and the bar counts play time only. If a link has expired (one hour), the list reloads once and tries again.
+14. **Tests and exports stay:** `Replay` stays as the component for the filters (its test still passes), `readLocalPlan` and `shouldAdopt` stay in `Planner.tsx`, the free planner keeps `Planner` with `local`, its look and its print portal. Tab components keep their names and props where tests use them.
+15. Pixels at most 1.5x on phones and 1.6x elsewhere. The photo viewer and sheets add no history entry, as now: back closes nothing and goes to Home. The note list asks `replay=1` for each note's moment. Chairs follow list order, so names can shift when someone is unseated: said once in the seating help line.

@@ -184,7 +184,7 @@ async function planShift(c: Ctx, ev: Event, moment_id: string, mins: number) {
   // "already happened" is venue time: guessing UTC would move a finished lunch in Bali, or freeze a future one in Mexico
   if (!ev.tz) fail(400, 'needs_tz', 'Set the venue time zone in Basics first, so we know which items have already happened.');
   const { moved, clashes, absorbed, left } = shiftPlan(all, moment_id, mins, venueNow(ev.tz!));
-  if (!moved.length) fail(409, 'nothing_moved', 'Nothing to move. Items that have already happened, or have a fixed time, stay put.'); // keeps the previous undo
+  if (!moved.length) fail(409, 'nothing_moved', 'Nothing to move. Fixed-time items, and days that are over, stay put.'); // keeps the previous undo
   if (moved.some(m => m.start_min < 0)) fail(400, 'too_early', 'That would move an item before midnight.');
   if (moved.some(m => m.start_min > 2879)) fail(400, 'too_late', 'That would move an item too far into the next day.');
   const before = new Map(all.map(m => [m.id, m]));
