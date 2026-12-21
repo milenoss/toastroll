@@ -299,10 +299,12 @@ on('POST', '/api/event/restore', async c => {
 // by: null = everyone, '' = no name, else a name (case- and space-insensitive). Only the admin list filters.
 // ponytail: filter + GROUP BY scan the event's rows (no index on the name); add photos(event_id, uploader_key, id) if events pass ~50k photos
 const BY = "lower(trim(coalesce(uploader_name,'')))";
-export async function listPhotos(env: Env, ev: Event, cursor: string | null, includeHidden: boolean, by: string | null = null, replay = false) {
+// kind narrows only the items (media: photos and videos, notes: voice notes); total, notes and people stay whole for Download all, Home and From
+export async function listPhotos(env: Env, ev: Event, cursor: string | null, includeHidden: boolean, by: string | null = null, replay = false, kind: string | null = null) {
   const where = `event_id=?1 ${includeHidden ? '' : "AND hidden_at IS NULL AND content_type NOT LIKE 'audio/%'"}`; // voice notes are the couple's only
   const key = by === null ? null : by.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40);
-  const { results } = await env.DB.prepare(`SELECT * FROM photos WHERE ${where} AND (?2 IS NULL OR id < ?2) AND (?3 IS NULL OR ${BY} = ?3) ORDER BY id DESC LIMIT 61`)
+  const only = kind === 'media' ? "AND content_type NOT LIKE 'audio/%'" : kind === 'notes' ? "AND content_type LIKE 'audio/%'" : '';
+  const { results } = await env.DB.prepare(`SELECT * FROM photos WHERE ${where} ${only} AND (?2 IS NULL OR id < ?2) AND (?3 IS NULL OR ${BY} = ?3) ORDER BY id DESC LIMIT 61`)
     .bind(ev.id, cursor, key).all<any>();
   const page = results.slice(0, 60);
   const rp0 = replay ? await replayOf(env, ev) : null, rp = rp0?.groups[0]?.key === 'day' ? null : rp0; // download: each item's moment folder (none without a plan)
@@ -325,7 +327,7 @@ export async function listPhotos(env: Env, ev: Event, cursor: string | null, inc
 }
 on('GET', '/api/photos', async c => {
   const q = new URL(c.req.url).searchParams, ev = await admin(c);
-  return json(await listPhotos(c.env, ev, q.get('cursor'), true, q.get('by'), q.get('replay') === '1' && ev.plan === 'full'));
+  return json(await listPhotos(c.env, ev, q.get('cursor'), true, q.get('by'), q.get('replay') === '1' && ev.plan === 'full', q.get('kind')));
 });
 
 // the business's read-only view, only while the couple shares it: what guests see (no hidden photos, no voice notes)

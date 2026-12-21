@@ -48,7 +48,7 @@ export function Home({ ev, day, open, start, openPlan, reload }: { ev: EventSumm
   const pics = d.photos !== undefined ? d.photos - (d.notes ?? 0) : undefined; // guest photos and videos, without voice notes
   const needs = needsYou({ budget: d.budget ?? null, day, seating: d.seating ?? null, today,
     jev: { full, available: !!ev.jev_available, on: !!ev.jev_on, date: ev.date } })
-    .filter(x => !ev.member || !['photos', 'replay', 'budget', 'settings'].includes(x.go)); // nothing staff can't open
+    .filter(x => !ev.member || !['photos', 'voice', 'replay', 'budget', 'settings'].includes(x.go)); // nothing staff can't open
   const T = d.budget && budgetTotals(d.budget, today);
   const big = (t: Tot) => (t.conv ? '≈ ' : '') + fmtMoney(t.sum, T!.home, true) + noRate(t);
   const pct = (a: number, b: number) => b ? Math.min(100, Math.round(a / b * 100)) : 0;
@@ -112,15 +112,15 @@ export function Home({ ev, day, open, start, openPlan, reload }: { ev: EventSumm
             : pics !== undefined && <span className="home-big">{pics} {pics === 1 ? 'photo' : 'photos'}</span>}
         </Card>
 
-        {full ? <Card icon="🎞️" title="Replay" go="Replay the day" onClick={() => open('replay')}>
+        {full ? <Card icon="🎞️" title="Replay" go="See them by moment" onClick={() => open('replay')}>
           <span className="note">{d.photos !== undefined && n ? `${n} moments · ${d.photos} photos, videos and notes` : 'Every photo sorted under the moment it happened'}</span>
         </Card> : <Locked ev={ev} title="Replay" look={() => open('replay')}
           rows={moments.length ? moments.slice(0, 3).map(m => [fmtTime(m.start_min), (momentEmoji(m.title) ? momentEmoji(m.title) + ' ' : '') + m.title] as [string, string]) : [['14:00', '💍 Ceremony · 46 photos'], ['18:30', '🥂 Speeches · 21 photos']]}
           pitch={`${pics ? `Your ${pics} ${pics === 1 ? 'photo' : 'photos'}` : 'Every photo'}, sorted under the moment it happened.`} />}
 
-        {full ? <Card icon="🎙️" title="Voice notes" meta={!!d.notes && `${d.notes} ${d.notes === 1 ? 'note' : 'notes'}`} go="Listen in Replay" onClick={() => open('replay')}>
+        {full ? <Card icon="🎙️" title="Voice notes" meta={!!d.notes && `${d.notes} ${d.notes === 1 ? 'note' : 'notes'}`} go="Listen" onClick={() => open('voice')}>
           <span className="note">{d.notes ? 'Messages from your guests, under the moment they were left.' : 'Guests can leave you a 60-second message from the photo page.'}</span>
-        </Card> : <Locked ev={ev} title="Voice notes" look={() => open('replay')}
+        </Card> : <Locked ev={ev} title="Voice notes" look={() => open('voice')}
           rows={[['21:14', '🎙️ Anna · 42 s'], ['22:03', '🎙️ Uncle Raj · 58 s']]}
           pitch="Guests leave you 60-second voice messages from the photo page." />}
         </>}

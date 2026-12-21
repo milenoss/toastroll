@@ -25,7 +25,7 @@ Every section looks and moves like `/sample-dashboard`, with the couple's own da
 - The free public planner keeps its present look and code path. `Planner.tsx` splits into the shared logic (a hook) and two views.
 
 ## Photos
-- Heading "N from your guests", Download all, More (Select, Guests can see the album, From, Share or print, Sort by picture). The newest five on a string, then moment filters, then a tight grid. The viewer gets the sample's look and keeps hide, delete, next and previous.
+- Heading "N from your guests", Download all, Options (Select, Guests can see the album, From, Sort by picture when on). Named Options, not More: the phone bar already has a More. The QR card sits above as its one-line form (guest code, Share or print, Show QR), so the photos come first. The newest five on a string, then moment filters, then a tight grid. The viewer gets the sample's look and keeps hide, delete, next and previous.
 - Filters (Full wedding): All, then each moment that has photos, Before, After, Unsorted, and "Pocket shots". They use the existing Replay calls. In a filter, the viewer has "Move to". Pocket shots keeps "Keep" and "Hide all". Set time zone and "Sort existing photos" show as one row above. Other plans: All only, and one unlock line.
 - QR card, unpaid, frozen, expired, deletion and payment states: same content, new look.
 - Photos no longer lists voice notes. `GET /api/photos` gets `kind=media` or `kind=notes`; without it nothing changes, so Download all still includes voice notes.

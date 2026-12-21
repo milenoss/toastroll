@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import './night.css';
-import { Replay, JevSwitch } from './Replay';
+import { JevSwitch } from './Replay';
 import { createPortal } from 'react-dom';
 import { Nav, go, toast, TableCard, makeQr, shortUrl, useBusy, quiet, printSheet, TrustBox, shareAlbum, defaultPaper, PaperSeg, ago, copyLink, type Paper } from './ui';
 import { api, adminCode, member, fmtAdmin, longDate, SUPPORT, BOOKING, PRO_FREE, type EventSummary, type Photo } from './api';
 import { Seating } from './Seating';
+import { PhotosScreen, VoiceScreen, MemSeg } from './Memories';
 import { EXAMPLES } from './poses';
 import { PoseIdea } from './PoseIdea';
-import { PhotoGrid, Viewer } from './Photos';
-import { downloadAll, type Progress } from './download';
 import { DayPlanTab, Unlock, Sheet, type Day, type Focus } from './DayPlan';
 import { SuppliersTab } from './SuppliersTab';
 import { MusicTab, ShotsTab } from './MusicShots';
@@ -18,15 +17,15 @@ import { Home } from './Home';
 import { GuestTab } from './GuestTab';
 import { Menu, LABEL, MEMBER_HIDDEN, type Tab, type View } from './Menu';
 // sections already in the sample's look; the rest keep the light panel until their turn (docs/dashboard-screens.md)
-const OPEN: View[] = ['day', 'plan'];
+const OPEN: View[] = ['day', 'plan', 'photos', 'voice'];
 import { Hero, useCast } from './Couple3D';
 import { weddingLive, daysToGo, countdown, type StepKey } from './homeData';
 
-type Person = { name: string | null; key: string; n: number };
 
-const TABS: Tab[] = ['day', 'suppliers', 'music', 'shots', 'budget', 'plan', 'photos', 'replay', 'guest', 'settings'];
+const TABS: Tab[] = ['day', 'suppliers', 'music', 'shots', 'budget', 'plan', 'photos', 'voice', 'guest', 'settings'];
 const toPro = () => { member.close(); go('/pro'); };
-const fromHash = (): View => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'home'; };
+// Replay's old address opens Photos, where its moments now are
+const fromHash = (): View => { let h = location.hash.slice(1) as Tab; if (h === 'replay') { history.replaceState(history.state, '', '#photos'); h = 'photos'; } return TABS.includes(h) ? h : 'home'; };
 
 // read once per page load: StrictMode runs the return effect twice and the first run removes it
 let returnIntent: Intent | null = null;
@@ -105,7 +104,8 @@ export function Dashboard() {
     history.replaceState({ tr: 1 }, '', location.pathname + location.search);
     if (v !== 'home') history.pushState({ tr: 1, up: 1 }, '', '#' + v); // arrived straight on a section: put Home underneath
   }, []);
-  const open = (v: View) => {
+  const open = (v0: View) => {
+    const v: View = v0 === 'replay' ? 'photos' : v0; // Replay's moments are Photos' filters now
     navd.current = true;
     if (view0 === 'home') opener.current = (document.activeElement as HTMLElement | null)?.dataset.opener;
     const cur = fromHash();
@@ -190,7 +190,6 @@ export function Dashboard() {
           <Home ev={ev} day={day} reload={load} open={open} start={start} openPlan={d => { open('day'); setFocus(d === 'add' ? 'add-plan' : `plan:${d}`); }} />
           {!confirming && !ev.member && status}
         </>}
-        {view === 'photos' && status}
         {(view === 'day' || view === 'suppliers' || view === 'music' || view === 'shots') && !day && (dayErr
           ? <div className="card"><p className="note bad" role="alert">{dayErr}</p><div><button className="btn small" onClick={loadDay}>Retry</button></div></div>
           : <p className="note">Loading your day plan…</p>)}
@@ -200,8 +199,10 @@ export function Dashboard() {
         {view === 'shots' && day && <ShotsTab day={day} reload={loadDay} />}
         {view === 'budget' && <BudgetTab ev={ev} />}
         {view === 'plan' && <Seating />}
-        {view === 'photos' && <AdminPhotos ev={ev} reload={load} />}
-        {view === 'replay' && <Replay ev={ev} openBasics={() => start('basics')} reloadEvent={load} />}
+        {(view === 'photos' || view === 'voice') && !ev.member && <MemSeg view={view} open={open} />}
+        {view === 'photos' && <Status ev={ev} confirming={confirming} reload={load} collapsed />}
+        {view === 'photos' && <PhotosScreen ev={ev} reload={load} openBasics={() => start('basics')} />}
+        {view === 'voice' && <VoiceScreen ev={ev} open={open} />}
         {view === 'guest' && <GuestTab ev={ev} day={day} reload={load} reloadDay={loadDay} openBasics={() => start('basics')} poses={ev.member ? null : <PoseCard ev={ev} reload={load} />} />}
         {view === 'settings' && <Settings ev={ev} reload={load} openBasics={() => start('basics')} />}
         {/* ask only once the day is over and the album has had a photo (refundable = paid with no photo yet) */}
@@ -406,114 +407,6 @@ export function ConnectorBlock({ ev, reload }: { ev: EventSummary; reload: () =>
         </div>)}
       </div>}
       <p className="note">Keep the link private. Anyone with it can read and edit your plan and budget. It can’t see your photos or your admin code.</p>
-    </div>
-  );
-}
-
-function AdminPhotos({ ev, reload }: { ev: EventSummary; reload: () => Promise<unknown> }) {
-  const [items, setItems] = useState<Photo[]>([]), [next, setNext] = useState<string | null>(null), [loading, setLoading] = useState(true);
-  const [view, setView] = useState<Photo | null>(null);
-  const [select, setSelect] = useState<Set<string> | null>(null), [confirmDel, setConfirmDel] = useState(false);
-  const [total, setTotal] = useState(0), [dl, setDl] = useState<Progress | null>(null), [dlErr, setDlErr] = useState('');
-  const [by, setBy] = useState<string | null>(null), [people, setPeople] = useState<Person[]>([]), seq = useRef(0);
-  const load = async (cursor?: string, b = by) => {
-    const n = ++seq.current; // a newer load (filter switch) wins over one still in flight
-    setLoading(true);
-    try {
-      const q = new URLSearchParams(cursor ? { cursor } : {}); if (b !== null) q.set('by', b);
-      const r = await api<{ items: Photo[]; next: string | null; total?: number; people?: Person[] }>('/photos?' + q, { admin: true });
-      if (n !== seq.current) return;
-      setItems(x => cursor ? [...x, ...r.items] : r.items); setNext(r.next); // the list as it is now, not as it was when this started
-      if (r.total !== undefined) setTotal(r.total);
-      if (r.people) { setPeople(r.people); if (b !== null && !r.people.some(p => p.key === b)) { setBy(null); return load(undefined, null); } }
-    }
-    catch (e) { toast((e as Error).message); }
-    if (n === seq.current) setLoading(false);
-  };
-  const dropOne = (p: Photo) => { // keep the From counts right after a single delete
-    const k = (p.by ?? '').replace(/\s+/g, ' ').trim().toLowerCase(), left = people.map(x => x.key === k ? { ...x, n: x.n - 1 } : x).filter(x => x.n > 0);
-    setPeople(left); if (by !== null && !left.some(x => x.key === by)) pick(null);
-  };
-  const pick = (b: string | null) => { setBy(b); setSelect(null); setConfirmDel(false); setView(null); load(undefined, b); };
-  useEffect(() => { if (ev.paid_at) load(); else setLoading(false); }, []);
-  if (!ev.paid_at) return <div className="empty"><span className="h-sm">No album yet</span><span>Unlock the photo album to get your QR code. Guests' photos will appear here.</span></div>;
-
-  const patch = (id: string, ch: Partial<Photo>) => setItems(xs => xs.map(p => p.id === id ? { ...p, ...ch } : p));
-  // every admin action says when it failed: a silent failure leaves the screen showing a change the server never made
-  const said = <A extends unknown[]>(f: (...a: A) => Promise<unknown>) => async (...a: A) => { try { await f(...a); } catch (e) { toast((e as Error).message); } };
-  const saveToPhone = async () => { try { await saveFiles(); } catch { toast("Couldn't save. Check your connection and try again."); } };
-  const saveFiles = async () => {
-    const chosen = items.filter(p => select?.has(p.id));
-    // ponytail: batches through the share sheet (10 files or 200 MB, whichever comes first, so videos don't fill the phone's memory); falls back to opening each file
-    const batches: Photo[][] = [];
-    for (const p of chosen) { const b = batches.at(-1); if (b && b.length < 10 && b.reduce((s, x) => s + x.size, 0) + p.size <= 200e6) b.push(p); else batches.push([p]); }
-    for (const batch of batches) {
-      const files = await Promise.all(batch.map(async p => new File([await (await fetch(p.url)).blob()], p.name, { type: p.type })));
-      if (navigator.canShare?.({ files })) {
-        try { await navigator.share({ files }); }
-        catch (e) { if ((e as Error).name !== 'AbortError') toast("Your phone didn't open the share sheet. Tap Save to phone again."); return; } // cancelled or refused: the selection stays
-      } else files.forEach(f => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60e3); });
-    }
-    setSelect(null);
-  };
-  const [deleting, setDeleting] = useState(false);
-  const delSelected = async () => {
-    if (deleting) return; // a second tap would send every DELETE twice
-    setDeleting(true);
-    try { for (const id of select ?? []) await api('/photos/' + id, { method: 'DELETE', admin: true }); toast('Deleted'); }
-    catch (e) { toast((e as Error).message); }
-    setDeleting(false); setSelect(null); setConfirmDel(false); load(); // reload (keeps the filter): a failure mid-way leaves some deleted
-  };
-  const startDownload = async (only?: Set<string>) => {
-    setDlErr('');
-    try { await downloadAll(total, ev.names, setDl, only); }
-    catch (e: any) { if (e?.name !== 'AbortError') setDlErr("The download couldn't start. Try again, or use Select → Save to phone."); setDl(null); }
-  };
-  const gb = (b: number) => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
-
-  return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div className="album-bar">
-        <label className="switch"><input type="checkbox" checked={ev.guests_can_view} onChange={said(async e => { await api('/event', { method: 'PATCH', body: { guests_can_view: e.target.checked }, admin: true }); await reload(); })} /> {ev.guests_can_view ? <>Album is shared <span className="muted cap">Anyone with your guest code can browse.</span></> : <>Album is private <span className="muted cap">Only you two can see the photos.</span></>}</label>
-        <div className="btns">
-          {select && confirmDel ? <>
-            <span className="cap">Delete {select.size} for good? This can't be undone.</span>
-            <button className="btn small danger" disabled={deleting} onClick={delSelected}>{deleting ? 'Deleting…' : 'Delete'}</button>
-            <button className="btn ghost small" onClick={() => setConfirmDel(false)}>Cancel</button>
-          </> : select ? <>
-            <button className="btn small" disabled={!select.size} onClick={saveToPhone}>Save to phone ({select.size})</button>
-            <button className="btn ghost small" disabled={!select.size} onClick={() => setConfirmDel(true)}>Delete</button>
-            <button className="btn ghost small" onClick={() => setSelect(null)}>Done</button>
-          </> : <>
-            <button className="btn ghost small" disabled={!items.length} onClick={() => setSelect(new Set())}>Select</button>
-            <button className="btn small" disabled={!items.length || (!!dl && !dl.finished)} onClick={() => startDownload()}>Download all</button>
-          </>}
-        </div>
-      </div>
-      {(dl || dlErr) && (
-        <div className="card" style={{ gap: 10 }} aria-live="polite">
-          {dlErr ? <p className="note bad" style={{ margin: 0 }}>{dlErr}</p> : dl && <>
-            <span className="eyebrow">{dl.finished && dl.stopped ? `Stopped after ${dl.done - dl.failed.length} of ${dl.total}: the photo list didn't load` : dl.finished ? (dl.failed.length ? `${dl.done - dl.failed.length} downloaded · ${dl.failed.length} couldn't download` : `All ${dl.done} photos downloaded`) : `Downloading ${dl.done} of ${dl.total} · ${gb(dl.bytes)}`}</span>
-            <div className="pr"><i style={{ width: `${dl.total ? Math.round(dl.done / dl.total * 100) : 0}%` }} /></div>
-            {!dl.finished && <p className="note" style={{ margin: 0 }}>Keep this page open. {dl.mode === 'zip' ? 'ZIP files of up to 100 MB save one after another; allow multiple downloads if your browser asks. On an iPhone, Select → Save to phone works better.' : 'Photos are saving into the folder you chose.'}</p>}
-            {dl.finished && dl.stopped && <div><p className="note" style={{ margin: '0 0 8px' }}>What saved is kept. Check your connection, then download again.</p><button className="btn ghost small" onClick={() => startDownload()}>Download all again</button></div>}
-            {dl.finished && !dl.stopped && dl.failed.length > 0 && <div><button className="btn ghost small" onClick={() => startDownload(new Set(dl.failed.map(p => p.id)))}>Try again</button></div>}
-          </>}
-        </div>
-      )}
-      {people.length > 1 && <div className="field" style={{ maxWidth: 320 }}><label htmlFor="byWho">From</label>
-        <select id="byWho" value={by ?? '*'} onChange={e => pick(e.target.value === '*' ? null : e.target.value)}>
-          <option value="*">Everyone ({total})</option>
-          {people.map(p => <option key={p.key} value={p.key}>{p.name ?? 'No name'} ({p.n})</option>)}
-        </select></div>}
-      {!loading && !items.length && by !== null ? <div className="empty"><span className="h-sm">No photos from this person</span></div>
-        : !loading && !items.length ? <div className="empty"><span className="h-sm">Waiting for the first photo</span><span>Print your table cards and guests' photos will show up here.</span></div>
-        : <PhotoGrid items={items} admin onOpen={setView} selected={select} onToggle={id => { const s = new Set(select); s.has(id) ? s.delete(id) : s.add(id); setSelect(s); }}
-          onUnhide={said(async p => { await api('/photos/' + p.id, { method: 'PATCH', body: { hidden: false }, admin: true }); patch(p.id, { hidden: false }); })} />}
-      {next && <button className="btn ghost" disabled={loading} onClick={() => load(next)}>{loading ? 'Loading…' : 'Load more'}</button>}
-      {view && <Viewer photo={view} admin onClose={() => setView(null)} onNav={items.length > 1 ? d => setView(items[(Math.max(0, items.findIndex(p => p.id === view.id)) + d + items.length) % items.length]) : undefined}
-        onHide={said(async () => { await api('/photos/' + view.id, { method: 'PATCH', body: { hidden: !view.hidden }, admin: true }); patch(view.id, { hidden: !view.hidden }); toast(view.hidden ? 'Visible to guests again' : 'Hidden from guests. Still included in downloads.'); setView(null); })}
-        onDelete={said(async () => { await api('/photos/' + view.id, { method: 'DELETE', admin: true }); setItems(xs => xs.filter(p => p.id !== view.id)); setTotal(t => t - 1); setView(null); dropOne(view); toast('Deleted'); })} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Photo } from './api';
 import { toast } from './ui';
 
@@ -40,9 +40,9 @@ export function PhotoGrid({ items, admin, onOpen, selected, onToggle, onUnhide, 
   );
 }
 
-export function Viewer({ photo, admin, sample, onClose, onHide, onDelete, onReport, onUndo, onNav }: {
+export function Viewer({ photo, admin, sample, onClose, onHide, onDelete, onReport, onUndo, onNav, extra }: {
   photo: Photo; admin?: boolean; sample?: boolean; onClose: () => void; onHide?: () => void; onDelete?: () => void;
-  onReport?: (reason: string) => Promise<void>; onUndo?: () => void; onNav?: (dir: 1 | -1) => void;
+  onReport?: (reason: string) => Promise<void>; onUndo?: () => void; onNav?: (dir: 1 | -1) => void; extra?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null), nav = useRef(onNav);
   nav.current = onNav;
@@ -77,6 +77,7 @@ export function Viewer({ photo, admin, sample, onClose, onHide, onDelete, onRepo
         <div className="btns">
           {sample ? <span className="cap" role="status">Download is off in the sample</span> : <a className="btn small invert" href={photo.url}>Download</a>}
           {onUndo && <button className="btn ghost small" onClick={onUndo}>Undo my upload</button>}
+          {extra}
           {admin && <><button className="btn ghost small" onClick={onHide}>{photo.hidden ? 'Unhide' : 'Hide from guests'}</button>
             <button className="btn ghost small" onClick={() => setConfirmDel(true)}>Delete</button></>}
         </div>
