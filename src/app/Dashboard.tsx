@@ -4,7 +4,7 @@ import { Replay, JevSwitch } from './Replay';
 import { createPortal } from 'react-dom';
 import { Nav, go, toast, TableCard, makeQr, shortUrl, useBusy, quiet, printSheet, TrustBox, shareAlbum, defaultPaper, PaperSeg, ago, copyLink, type Paper } from './ui';
 import { api, adminCode, member, fmtAdmin, longDate, SUPPORT, BOOKING, PRO_FREE, type EventSummary, type Photo } from './api';
-import { Planner } from './Planner';
+import { Seating } from './Seating';
 import { EXAMPLES } from './poses';
 import { PoseIdea } from './PoseIdea';
 import { PhotoGrid, Viewer } from './Photos';
@@ -18,7 +18,7 @@ import { Home } from './Home';
 import { GuestTab } from './GuestTab';
 import { Menu, LABEL, MEMBER_HIDDEN, type Tab, type View } from './Menu';
 // sections already in the sample's look; the rest keep the light panel until their turn (docs/dashboard-screens.md)
-const OPEN: View[] = ['day'];
+const OPEN: View[] = ['day', 'plan'];
 import { Hero, useCast } from './Couple3D';
 import { weddingLive, daysToGo, countdown, type StepKey } from './homeData';
 
@@ -199,7 +199,7 @@ export function Dashboard() {
         {view === 'music' && day && <MusicTab wedding={ev.date} day={day} reload={loadDay} goDay={() => open('day')} />}
         {view === 'shots' && day && <ShotsTab day={day} reload={loadDay} />}
         {view === 'budget' && <BudgetTab ev={ev} />}
-        {view === 'plan' && <Planner />}
+        {view === 'plan' && <Seating />}
         {view === 'photos' && <AdminPhotos ev={ev} reload={load} />}
         {view === 'replay' && <Replay ev={ev} openBasics={() => start('basics')} reloadEvent={load} />}
         {view === 'guest' && <GuestTab ev={ev} day={day} reload={load} reloadDay={loadDay} openBasics={() => start('basics')} poses={ev.member ? null : <PoseCard ev={ev} reload={load} />} />}
