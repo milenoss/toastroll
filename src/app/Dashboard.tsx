@@ -17,7 +17,7 @@ import { Home } from './Home';
 import { GuestTab } from './GuestTab';
 import { Menu, LABEL, MEMBER_HIDDEN, type Tab, type View } from './Menu';
 // sections already in the sample's look; the rest keep the light panel until their turn (docs/dashboard-screens.md)
-const OPEN: View[] = ['day', 'plan', 'photos', 'voice'];
+const OPEN: View[] = ['day', 'plan', 'photos', 'voice', 'music', 'shots'];
 import { Hero, useCast } from './Couple3D';
 import { weddingLive, daysToGo, countdown, type StepKey } from './homeData';
 

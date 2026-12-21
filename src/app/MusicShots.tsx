@@ -9,6 +9,10 @@ import { fmtTime, doneTime, type Moment } from '../worker/dayplan';
 import { doneCounts } from './homeData';
 
 const EN = LABELS.en;
+// "n of m taken" with a bar, as in the sample
+const Progress = ({ n, m, word }: { n: number; m: number; word: string }) => m > 0
+  ? <div className="ms-prog"><span><b>{n} of {m}</b> {word}</span><div className="pr" role="progressbar" aria-valuemin={0} aria-valuemax={m} aria-valuenow={n} aria-label={`${n} of ${m} ${word}`}><i style={{ width: `${Math.round(n / m * 100)}%` }} /></div></div>
+  : null;
 const shotText = (s: Shot) => s.text ?? EN.shot[s.preset_key as ShotKey] ?? '';
 const cueWhen = (c: Cue) => c.trigger_key ? EN.cue[c.trigger_key as CueKey] : c.trigger_text;
 
@@ -44,23 +48,24 @@ export function MusicTab({ wedding, day, reload, goDay }: { wedding: string; day
   const list = moments.flatMap(mo => cues.filter(c => c.moment_id === mo.id).map(c => ({ c, mo })));
   const ps = plans(day, wedding);
   return (
-    <div className="dayplan">
-      <section className="ms-sec" aria-labelledby="pl-h">
+    <div className="dayplan ms">
+      <section className="ms-sec ms-card" aria-labelledby="pl-h">
         <h3 id="pl-h" className="eyebrow">{ps.length > 1 ? 'Playlists' : 'Playlist'}</h3>
         <p className="note">Make the playlist in Spotify, Apple Music or YouTube Music, then paste its share link. Your DJ or band gets an Open playlist button.</p>
         <ul className="ms-list">{ps.map(p => <Playlist key={p.day} p={p} one={ps.length === 1} reload={reload} />)}</ul>
       </section>
       <section className="ms-sec">
-        <h3 className="eyebrow">Must-play songs</h3>
-        <div className="dp-head">{m > 0 ? <span className="cap">{n} of {m} played</span> : <span />}
+        <div className="dp-head"><h3 className="ms-h">Must-play songs</h3>
           {moments.length > 0 && <button className="btn small" onClick={() => setCue('new')}>+ Song</button>}</div>
+        <Progress n={n} m={m} word="played" />
         {moments.length === 0 ? <div className="empty"><p>Add your timeline first, so each song has a moment.</p><button className="btn small" onClick={goDay}>Go to Day plan</button></div> : <>
           {cues.length > 0 && !has('dj', 'band') && <p className="note">No DJ or band yet. Add them in Suppliers so they see this.</p>}
           {list.length === 0 ? <p className="note">No songs yet. Add the ones your DJ or band must play, and when.</p>
-            : <ul className="ms-list">{list.map(({ c, mo }) => (
-              <li key={c.id} className="ms-row">
-                <span><span className="cap">{fmtTime(mo.start_min)} · {momentEmoji(mo.title) && <span aria-hidden="true">{momentEmoji(mo.title)} </span>}{mo.title}</span><br />
-                  <span style={c.done_at != null ? { textDecoration: 'line-through' } : undefined}>♪ {c.song}{c.artist && <> · {c.artist}</>} <span className="cap">{cueWhen(c)}{c.signal_by && ` · ${c.signal_by}`}</span></span> {by(c)}</span>
+            : <ul className="ms-list ms-card">{list.map(({ c, mo }) => (
+              <li key={c.id} className={'ms-row' + (c.done_at != null ? ' done' : '')}>
+                <time className="ms-t">{fmtTime(mo.start_min)}</time>
+                <span className="ms-g"><b>{c.song}</b>{c.artist && <> · {c.artist}</>}
+                  <small>{momentEmoji(mo.title) && <span aria-hidden="true">{momentEmoji(mo.title)} </span>}{[mo.title, cueWhen(c), c.signal_by].filter(Boolean).join(' · ')}</small> {by(c)}</span>
                 {acts('cues', c.id, c.song, `Delete ${c.song}?`, () => setCue(c))}
               </li>
             ))}</ul>}
@@ -78,28 +83,29 @@ export function ShotsTab({ day, reload }: { day: Day; reload: () => Promise<unkn
   useEditing(!!shot || common || !!confirm);
   const { moments, shots } = day, [n, m] = doneCounts(day).shots;
   const shotRow = (s: Shot) => (
-    <li key={s.id} className="ms-row">
-      <span><span style={s.done_at != null ? { textDecoration: 'line-through' } : undefined}>{!!s.must && '★ '}{shotText(s)}{s.people && <> <span className="cap">{s.people}</span></>}</span> {by(s)}</span>
+    <li key={s.id} className={'ms-row' + (s.done_at != null ? ' done' : '')}>
+      <span className="ms-star" aria-label={s.must ? 'Must-have' : undefined}>{s.must ? '★' : ''}</span>
+      <span className="ms-g"><b>{shotText(s)}</b>{s.people && <small>{s.people}</small>} {by(s)}</span>
       {acts('shots', s.id, shotText(s), 'Remove this photo from the list?', () => setShot(s))}
     </li>
   );
   const anyTime = shots.filter(s => !s.moment_id);
   return (
-    <div className="dayplan">
+    <div className="dayplan ms">
       <MoodBoard day={day} reload={reload} />
       <section className="ms-sec">
-        <h3 className="eyebrow">Must-take photos</h3>
-        <div className="dp-head">{m > 0 ? <span className="cap">{n} of {m} taken</span> : <span />}
+        <div className="dp-head"><h3 className="ms-h">Shot list</h3>
           <span className="btns">
             <button className="btn small" onClick={() => setCommon(true)}>Add common photos</button>
             <button className="btn ghost small" onClick={() => setShot('new')}>+ Custom photo</button>
           </span></div>
+        <Progress n={n} m={m} word="taken" />
         {shots.length > 0 && !has('photographer', 'videographer') && <p className="note">No photographer or videographer yet. Add them in Suppliers so they see this.</p>}
         {shots.length === 0 && <p className="note">No photos yet. Start with the common ones: each lands on its moment in your timeline.</p>}
         {moments.map(mo => { const xs = shots.filter(s => s.moment_id === mo.id); return xs.length > 0 && (
-          <div key={mo.id} className="ms-item"><strong>{fmtTime(mo.start_min)} {momentEmoji(mo.title) && <span aria-hidden="true">{momentEmoji(mo.title)} </span>}{mo.title}</strong><ul className="ms-list">{xs.map(shotRow)}</ul></div>
+          <div key={mo.id} className="ms-item ms-card"><h4 className="ms-mo"><time>{fmtTime(mo.start_min)}</time> {momentEmoji(mo.title) && <span aria-hidden="true">{momentEmoji(mo.title)} </span>}{mo.title}</h4><ul className="ms-list">{xs.map(shotRow)}</ul></div>
         ); })}
-        {anyTime.length > 0 && <div className="ms-item"><strong>{EN.anyTime}</strong><ul className="ms-list">{anyTime.map(shotRow)}</ul></div>}
+        {anyTime.length > 0 && <div className="ms-item ms-card"><h4 className="ms-mo">{EN.anyTime}</h4><ul className="ms-list">{anyTime.map(shotRow)}</ul></div>}
       </section>
       {shot && <ShotSheet day={day} s={shot === 'new' ? null : shot} reload={reload} close={() => setShot(null)} />}
       {common && <CommonSheet day={day} reload={reload} close={() => setCommon(false)} />}
@@ -171,9 +177,13 @@ function MoodBoard({ day, reload }: { day: Day; reload: () => Promise<unknown> }
   const call = (path: string, method: string, body?: unknown) => api(path, { method, body, admin: true }).then(async () => { setErr(''); await reload(); return true; }, e => { setErr(errMsg(e)); return false; });
   return (
     <section className="ms-sec" aria-labelledby="mood-h">
-      <h3 id="mood-h" className="eyebrow">Mood board</h3>
+      <h3 id="mood-h" className="ms-h">Mood board</h3>
       <p className="note">Photos of the looks, poses and light you love. Your photographer and videographer see them on their page.</p>
-      {!full ? <div className="btns"><span className="note">The mood board comes with the Full wedding.</span><Unlock plan={day.plan} label="Unlock" /></div> : <>
+      {full && day.mood.length > 0 && <div className="line" aria-label="Mood board">
+        <svg viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18Q250 62 500 48T1000 18" vector-effect="non-scaling-stroke" /></svg>
+        {day.mood.slice(0, 5).map((m, i) => <a key={m.id} className="peg" href={m.url} target="_blank" rel="noopener noreferrer" aria-label={m.caption || `Mood board photo ${i + 1}`}><img src={m.url} alt="" /></a>)}
+      </div>}
+      {!full ? <div className="btns"><span className="note">The mood board comes with the Full wedding.</span><Unlock plan={day.plan} label="Unlock" /></div> : <div className="ms-card ms-mood">
         <div className="ms-row">
           {link == null ? <>
             <span>{day.mood_link ? <a className="link" href={day.mood_link} target="_blank" rel="noopener noreferrer" style={{ overflowWrap: 'anywhere' }}>{day.mood_link.replace(/^https?:\/\//, '').slice(0, 48)}</a> : <span className="note">No Pinterest board linked</span>}</span>
@@ -198,7 +208,7 @@ function MoodBoard({ day, reload }: { day: Day; reload: () => Promise<unknown> }
         {left > 0 && <div><button className="btn small" disabled={!!busy} onClick={() => file.current?.click()}>{busy ?? `+ Add photos${day.mood.length ? ` (${left} left)` : ''}`}</button>
           <input ref={file} type="file" accept="image/*" multiple hidden onChange={e => { if (e.target.files?.length) upload(e.target.files); e.target.value = ''; }} /></div>}
         {err && <p className="err" role="alert">{err}</p>}
-      </>}
+      </div>}
     </section>
   );
 }
