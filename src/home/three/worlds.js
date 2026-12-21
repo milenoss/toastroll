@@ -1322,7 +1322,6 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
   }
 
   // dashboard (docs/dashboard-screens.md): Suppliers' crew, one homepage figure per supplier; Must-take's shoot, the couple and their photographers
-  const ROLE = { photographer: 'elena', videographer: 'elena', dj: 'luca', band: 'luca', mc: 'luca', caterer: 'joao', florist: 'claire' };
   const ARMS = [
     // the couple's poses: [bride left, bride right, groom left, groom right], bride and groom turn
     [[-0.62, 1.72, 0.62, -0.6, -0.8, 0], [0.3, 1.62, 0.8, 0.9, -0.5, 0], [-0.3, 1.2, 0.74], [0.6, 1.5, 0.62, 0.6, -0.8, 0], 0.5],
@@ -1336,7 +1335,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       dark = mat('#2a2430');
     g.add(p);
     for (let i = 0; i < 3; i++) {
-      const l = add(g, new CylinderGeometry(0.025, 0.025, 1.55, 6), dark, Math.cos(i * 2.1) * 0.19, 1.36 * 0.5 + 0.0, 0.85 + Math.sin(i * 2.1) * 0.19);
+      const l = add(g, new CylinderGeometry(0.025, 0.025, 1.55, 6), dark, Math.cos(i * 2.1) * 0.19, 0.68, 0.85 + Math.sin(i * 2.1) * 0.19);
       l.rotation.set(Math.sin(i * 2.1) * 0.2, 0, -Math.cos(i * 2.1) * 0.2);
     }
     add(g, box(0.4, 0.34, 0.6, 0.05), mat('#24222c'), 0, 1.6, 0.85);
@@ -1364,7 +1363,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
     S.add(lamp);
     // figures are made once per look and kept, so a list change only moves them
     const pool = {},
-      make = who => (who === 'video' ? videographer() : (CAST[who] || GUEST[who])()),
+      make = who => (who === 'video' ? videographer() : CAST[who]()),
       fig = (who, n) => {
         const k = who + n;
         if (!pool[k]) {
@@ -1386,7 +1385,6 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
     const rows = () => !shoot && G.length > 3 && VW < 560;
     let G = [],
       sel = -1,
-      born = 0,
       pose = 0,
       cheer = false,
       shot = -1e9;
@@ -1408,7 +1406,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       S.add(flash);
       flashes = [0, 1].map(() => glow(S, 0, 0, 0, 0.6, '#e6ecff'));
     }
-    const setPose = i => {
+    const setPose = (i = cheer ? 3 : pose) => {
       const [b0, b1, m0, m1, r] = ARMS[i];
       pair.b.arms[0].to(...b0);
       pair.b.arms[1].to(...b1);
@@ -1436,11 +1434,13 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       snap(ms) {
         shot = ms;
         if (!cheer) pose = (pose + 1) % 3;
+        if (pair) setPose();
       },
       cheer(on) {
         if (on === cheer) return;
         cheer = on;
         if (!on) pose = 0;
+        if (pair) setPose();
       },
       layout() {
         const n = G.length;
@@ -1477,7 +1477,6 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
         w.goal = { x: 0, y: shoot ? 0.8 : rows() ? 0.5 : 1, z: shoot ? 1.2 : rows() ? -0.95 : 0, d, p: shoot ? 0.38 : rows() ? 0.62 : 0.3, w: 0 };
       },
       enter(ms) {
-        born = ms;
         G.forEach((q, i) => (q.t0 = ms + 150 + i * 150));
         w.now = { ...w.goal, d: w.goal.d * 0.7 };
         w.yaw = 0;
@@ -1517,7 +1516,6 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
         if (q) ring.position.set(q.g.position.x, 0.02, q.g.position.z), spot.position.set(q.g.position.x, 2.4, q.g.position.z + 1.8);
         spot.intensity += ((q ? 9 : 0) - spot.intensity) * 0.08;
         if (pair) {
-          setPose(cheer ? 3 : pose);
           if (!calm) MOVES.pair(pair, t);
           pair.rotation.y = calm ? 0 : Math.sin(t * 0.55) * 0.12;
           pair.position.y = cheer && !calm ? Math.abs(Math.sin(t * 6)) * 0.12 : 0;
