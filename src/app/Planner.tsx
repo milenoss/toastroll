@@ -21,16 +21,24 @@ const localGet = () => { try { return localStorage.getItem(LOCAL); } catch { ret
 
 // Free seating pages pass paper (Letter for the US page, A4 for the UK one), their own print title, and blanks:
 // empty seats print as lines to write on, so a plan with nobody seated prints as a blank template.
+// the server's rev of a plan (worker/seating.ts): sha256 of the stored JSON, which is the saved body as sent
+export const revOf = async (p: Plan | null) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(p) ?? 'null')))].map(b => b.toString(16).padStart(2, '0')).join('');
+
 // the plan, loading, saving (1 s debounce, flushed on leave), refresh on return, undo: shared by the free planner and the dashboard's Seating
 export function usePlan(local: boolean, onEmpty?: () => void) {
   const [plan, setPlanRaw] = useState<Plan | null>(null);
   const [save, setSave] = useState<'saved' | 'saving' | 'failed' | 'big'>('saved');
   const [undo, setUndo] = useState<{ label: string; plan: Plan } | null>(null);
   const timer = useRef<number>(0), undoTimer = useRef<number>(0), pending = useRef<Plan | null>(null);
+  // base: the server's version this tab last saw (seating.ts rev). Saves send it, so a change made meanwhile (the AI connector) is never overwritten
+  const base = useRef<string | null>(null), queue = useRef<Promise<unknown>>(Promise.resolve()), inFlight = useRef(0);
+  const put = (p: Plan, keepalive?: boolean) => api('/event/seating', { method: 'PUT', body: p, admin: true, keepalive, ...(base.current && { headers: { 'if-match': base.current } }) });
 
   // leaving within the 1 s debounce must not lose the last edit
   useEffect(() => {
-    const flush = () => { if (pending.current) { clearTimeout(timer.current); api('/event/seating', { method: 'PUT', body: pending.current, admin: true, keepalive: true }).catch(() => {}); pending.current = null; } };
+    // shortcut: with a save still in flight its base is not known yet, so this one goes unchecked; rare (an edit, then closing within a second)
+    const flush = () => { if (!timer.current || !pending.current) return; clearTimeout(timer.current); timer.current = 0;
+      (inFlight.current ? api('/event/seating', { method: 'PUT', body: pending.current, admin: true, keepalive: true }) : put(pending.current, true)).catch(() => {}); pending.current = null; };
     addEventListener('pagehide', flush); return () => { removeEventListener('pagehide', flush); flush(); };
   }, []); // ponytail: keepalive bodies cap at 64 KB (~1,000 guests); past that the last edit can still drop on close
 
@@ -38,10 +46,11 @@ export function usePlan(local: boolean, onEmpty?: () => void) {
     const open = (p: Plan | null) => { setPlanRaw(p?.guests ? p : EMPTY); if (!p?.guests?.length) onEmpty?.(); };
     if (local) open(readLocalPlan(localGet()));
     else api<Plan | null>('/event/seating', { admin: true }).then(async p => {
+      base.current = await revOf(p);
       const mine = readLocalPlan(localGet());
       if (shouldAdopt(p, mine)) {
-        await api('/event/seating', { method: 'PUT', body: mine, admin: true }).then(() => {
-          p = mine; try { localStorage.removeItem(LOCAL); } catch {}
+        await put(mine!).then(async () => {
+          p = mine; base.current = await revOf(mine); try { localStorage.removeItem(LOCAL); } catch {}
           toast('Added the seating plan you started on the free planner.');
         }, () => {}); // stays in the browser; the next visit to this tab tries again
       }
@@ -51,7 +60,7 @@ export function usePlan(local: boolean, onEmpty?: () => void) {
 
   useEffect(() => {
     if (local) return;
-    const fresh = () => { if (document.visibilityState === 'visible' && !pending.current) api<Plan | null>('/event/seating', { admin: true }).then(p => { if (p?.guests && !pending.current) setPlanRaw(p); }, () => {}); };
+    const fresh = () => { if (document.visibilityState === 'visible' && !pending.current) api<Plan | null>('/event/seating', { admin: true }).then(async p => { const r = await revOf(p); if (p?.guests && !pending.current && !inFlight.current) { base.current = r; setPlanRaw(p); } }, () => {}); };
     addEventListener('focus', fresh); document.addEventListener('visibilitychange', fresh);
     return () => { removeEventListener('focus', fresh); document.removeEventListener('visibilitychange', fresh); };
   }, []);
@@ -65,7 +74,15 @@ export function usePlan(local: boolean, onEmpty?: () => void) {
     }
     setSave('saving'); clearTimeout(timer.current); pending.current = p;
     // pending stays set until the save lands, so a focus reload can't put the older plan back on screen meanwhile
-    timer.current = window.setTimeout(() => { api('/event/seating', { method: 'PUT', body: p, admin: true }).then(() => setSave('saved'), e => { setSave('failed'); if (e.code === 'plan_too_large') toast(e.message); }).finally(() => { if (pending.current === p) pending.current = null; }); }, 1000);
+    // one save at a time, each sending the version the one before it made
+    timer.current = window.setTimeout(() => { timer.current = 0; inFlight.current++; queue.current = queue.current.then(() => put(p).then(async () => { base.current = await revOf(p); setSave('saved'); }, async e => {
+      if (e.code === 'seating_changed') { // changed elsewhere since this tab loaded it: show that version, say so, keep nothing half-merged
+        const fresh = await api<Plan | null>('/event/seating', { admin: true }).catch(() => null);
+        if (fresh) { base.current = await revOf(fresh); setPlanRaw(fresh?.guests ? fresh : EMPTY); setSave('saved'); }
+        else setSave('failed');
+        toast('The seating plan was changed somewhere else, maybe by your AI assistant. This is the latest version: please redo your last change.');
+      } else { setSave('failed'); if (e.code === 'plan_too_large') toast(e.message); }
+    }).finally(() => { inFlight.current--; if (pending.current === p) pending.current = null; })); }, 1000);
   };
   const setPlan = (p: Plan, undoLabel?: string) => {
     if (undoLabel && plan) { setUndo({ label: undoLabel, plan }); clearTimeout(undoTimer.current); undoTimer.current = window.setTimeout(() => setUndo(null), 8000); }

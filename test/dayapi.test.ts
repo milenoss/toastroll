@@ -459,18 +459,18 @@ describe('day plan admin api', () => {
       expect(await starts()).toEqual([['Ceremony', 60, 60], ['Photos', 950, 930], ['Dinner', 960, 960], ['Cake', 1040, 1020], ['Dance', 1100, 1080]]);
     });
     it('two shifts at once: each one lands whole or is refused, never half of each', async () => {
-      const before = (await starts())[1][1];
+      const at = async (t: string) => (await starts()).find((m: any) => m[0] === t)[1]; // by title: the list is in time order
+      const before = await at('Photos');
       const rs = await Promise.all([sh(ids[1], 10), sh(ids[1], 30)]);
       const ok = rs.filter(r => r.status === 200), mins = [10, 30].filter((_, i) => rs[i].status === 200);
       for (const r of rs.filter(r => r.status !== 200)) expect([r.status, r.j.error]).toEqual([409, 'plan_changed']);
       expect(ok.length).toBeGreaterThan(0);
-      const after = await starts();
-      expect(after[1][1]).toBe(before + mins.reduce((a, b) => a + b, 0)); // Photos
-      expect(after[3][1] - after[1][1]).toBe(90); // Cake keeps its distance: both moved by the same shifts
+      expect(await at('Photos')).toBe(before + mins.reduce((a, b) => a + b, 0));
+      expect(await at('Cake') - await at('Photos')).toBe(90); // Cake keeps its distance: both moved by the same shifts
       // put the plan back for the tests below
       for (let i = 0; i < ok.length; i++) expect((await call(C, 'POST', '/event/day/undo', {})).status).toBe(i === 0 ? 200 : 409);
       if (ok.length === 2) await sh(ids[1], -mins[0]);
-      expect((await starts())[1][1]).toBe(before);
+      expect(await at('Photos')).toBe(before);
     });
     it('shift notifies only shared suppliers on moved moments', async () => {
       const spy = vi.spyOn(console, 'log');

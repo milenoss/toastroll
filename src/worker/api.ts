@@ -459,9 +459,9 @@ on('POST', '/api/e/:code/upload-url', async c => {
   let p = reuse ? await c.env.DB.prepare('SELECT * FROM pending_uploads WHERE id=? AND event_id=?').bind(String(reuse), ev.id).first<any>() : null;
   let undo: string | undefined;
   if (!p) {
-    // half the wedding's budget per address, so one phone can't lock the other guests out (a venue's shared wifi still gets 10,000 an hour)
+    // counted per address, not per wedding, so one phone can't lock the other guests out (shared venue wifi still gets 10,000 an hour);
+    // what a crowd of addresses could store is bounded by the unconfirmed-bytes check below
     await hourly(c.env, 'uploads:' + ev.id + ':' + ipKey(c.req), 10_000);
-    await hourly(c.env, 'uploads:' + ev.id, 20_000);
     // only a check: the space is counted when the file arrives (adopt), so sizes a phone merely claims never fill the album
     if (!await c.env.DB.prepare('SELECT 1 FROM events WHERE id=?2 AND bytes_reserved + ?1 <= ?3').bind(size, ev.id, QUOTA).first()) fail(413, 'quota_reached', 'This album is full. Ask the couple.');
     // but claims never confirmed can't pile up past one album's worth in the 3 hours they stay valid (files sent and never finished)

@@ -205,7 +205,7 @@ const sameFp = (body: any, fp: string) => { if (body.fp !== undefined && body.fp
 // shared by shift and undo: save the new starts, then notify shared suppliers on the changed moments
 async function applyStarts(c: Ctx, ev: Event, moved: Moved[], undo: string | null) {
   const DB = c.env.DB;
-  // undo_json is the plan's version: two shifts read at once, the second finds it changed and writes nothing (one transaction)
+  // undo_json is the plan's version: two shifts read at once, the second finds it changed and writes nothing (a batch is one transaction)
   const same = '(SELECT undo_json FROM events WHERE id=?) IS ?';
   const r = await DB.batch([...moved.map(m => DB.prepare(`UPDATE moments SET start_min=?, len_min=? WHERE id=? AND event_id=? AND ${same}`).bind(m.start_min, m.len_min, m.id, ev.id, ev.id, ev.undo_json)),
     DB.prepare('UPDATE events SET undo_json=? WHERE id=? AND undo_json IS ?').bind(undo, ev.id, ev.undo_json)]);
