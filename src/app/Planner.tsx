@@ -64,7 +64,8 @@ export function usePlan(local: boolean, onEmpty?: () => void) {
       return;
     }
     setSave('saving'); clearTimeout(timer.current); pending.current = p;
-    timer.current = window.setTimeout(() => { pending.current = null; api('/event/seating', { method: 'PUT', body: p, admin: true }).then(() => setSave('saved'), e => { setSave('failed'); if (e.code === 'plan_too_large') toast(e.message); }); }, 1000);
+    // pending stays set until the save lands, so a focus reload can't put the older plan back on screen meanwhile
+    timer.current = window.setTimeout(() => { api('/event/seating', { method: 'PUT', body: p, admin: true }).then(() => setSave('saved'), e => { setSave('failed'); if (e.code === 'plan_too_large') toast(e.message); }).finally(() => { if (pending.current === p) pending.current = null; }); }, 1000);
   };
   const setPlan = (p: Plan, undoLabel?: string) => {
     if (undoLabel && plan) { setUndo({ label: undoLabel, plan }); clearTimeout(undoTimer.current); undoTimer.current = window.setTimeout(() => setUndo(null), 8000); }

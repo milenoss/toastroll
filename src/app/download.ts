@@ -79,6 +79,7 @@ export async function downloadAll(total: number, label: string, onProgress: (p: 
     const close = () => new Promise<void>(res => { if (!zip) return res(); const z = zip; zip = null; z.ondata = (_e, d, final) => { chunks.push(d); if (final) { save(); res(); } }; z.end(); });
     try { for await (const p of allPhotos(only)) {
       try {
+        if (p.size > ZIP_PART) throw new Error('big'); // a 1 GB video read whole crashes the tab: listed as failed, saved one by one in Chrome or Edge
         const buf = new Uint8Array(await (await fetchRetry(p.url)).arrayBuffer());
         if (zip && size + buf.length > ZIP_PART) await close();
         if (!zip) { chunks = []; size = 0; part++; zip = new Zip((_e, d) => chunks.push(d)); }

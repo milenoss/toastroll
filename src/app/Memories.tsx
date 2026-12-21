@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type EventSummary, type Photo } from './api';
 import { PhotoGrid, Viewer } from './Photos';
 import { GroupRow, MoveSheet, Backfill, JevSwitch, backfillNote, targets, type Data, type Group } from './Replay';
-import { downloadAll, type Progress } from './download';
+import { downloadAll, ZIP_PART, type Progress } from './download';
 import { Sheet, Unlock } from './DayPlan';
 import { Stage } from './Stage';
 import { toast, shareAlbum } from './ui';
@@ -135,7 +135,9 @@ export function PhotosScreen({ ev, reload, openBasics }: { ev: EventSummary; rel
             <div className="pr"><i style={{ width: `${dl.total ? Math.round(dl.done / dl.total * 100) : 0}%` }} /></div>
             {!dl.finished && <p className="note" style={{ margin: 0 }}>Keep this page open. {dl.mode === 'zip' ? 'ZIP files of up to 100 MB save one after another; allow multiple downloads if your browser asks. On an iPhone, Select → Save to phone works better.' : 'Photos are saving into the folder you chose.'}</p>}
             {dl.finished && dl.stopped && <div><p className="note" style={{ margin: '0 0 8px' }}>What saved is kept. Check your connection, then download again.</p><button className="btn ghost small" onClick={() => startDownload()}>Download all again</button></div>}
-            {dl.finished && !dl.stopped && dl.failed.length > 0 && <div><button className="btn ghost small" onClick={() => startDownload(new Set(dl.failed.map(p => p.id)))}>Try again</button></div>}
+            {dl.finished && !dl.stopped && dl.failed.length > 0 && <div>
+              {dl.mode === 'zip' && dl.failed.some(p => p.size > ZIP_PART) && <p className="note" style={{ margin: '0 0 8px' }}>Videos over 100 MB don't fit in a ZIP here. Open each one and save it, or download all in Chrome or Edge on a computer.</p>}
+              <button className="btn ghost small" onClick={() => startDownload(new Set(dl.failed.map(p => p.id)))}>Try again</button></div>}
           </>}
         </div>
       )}

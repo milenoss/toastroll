@@ -134,7 +134,7 @@ on('POST', '/api/events', async c => {
   if (dup) {
     await hourly(c.env, 'recover:' + email.trim().toLowerCase(), 3);
     await signInLink(c.env, email.trim(), dup);
-    fail(409, 'exists', `You already have a wedding for ${dup.names} on this date. We've emailed you a sign-in link.`);
+    fail(409, 'exists', "You already have this wedding. We've emailed you a sign-in link.");
   }
   const adminCode = genCode(12), id = randId(16);
   for (let i = 0; ; i++) {
@@ -247,7 +247,8 @@ on('PUT', '/api/event/seating', async c => {
   const ev = await adminOrMember(c, 'day'), s = JSON.stringify(c.body);
   if (s.length > 256 * 1024) fail(413, 'plan_too_large', 'Your seating plan is too large to save. Remove some notes and try again.');
   const ifMatch = c.req.headers.get('if-match');
-  if (ifMatch === null) { await c.env.DB.prepare('UPDATE events SET seating_json=? WHERE id=?').bind(s, ev.id).run(); return json({ ok: true }); }
+  // the app: no version check, but the plan it replaces is kept, so an assistant's change it overwrites can be restored
+  if (ifMatch === null) { await c.env.DB.prepare('UPDATE events SET seating_prev=seating_json, seating_json=? WHERE id=?').bind(s, ev.id).run(); return json({ ok: true }); }
   // AI connector: save only if nobody saved since the model read the plan, and keep the old plan to restore
   const prev = ev.seating_json ?? null, changed = () => fail(409, 'seating_changed', 'The seating plan changed since you read it. Call get_seating again and redo the change.');
   if (ifMatch !== await rev(prev)) changed();
@@ -458,9 +459,14 @@ on('POST', '/api/e/:code/upload-url', async c => {
   let p = reuse ? await c.env.DB.prepare('SELECT * FROM pending_uploads WHERE id=? AND event_id=?').bind(String(reuse), ev.id).first<any>() : null;
   let undo: string | undefined;
   if (!p) {
+    // half the wedding's budget per address, so one phone can't lock the other guests out (a venue's shared wifi still gets 10,000 an hour)
+    await hourly(c.env, 'uploads:' + ev.id + ':' + ipKey(c.req), 10_000);
     await hourly(c.env, 'uploads:' + ev.id, 20_000);
     // only a check: the space is counted when the file arrives (adopt), so sizes a phone merely claims never fill the album
     if (!await c.env.DB.prepare('SELECT 1 FROM events WHERE id=?2 AND bytes_reserved + ?1 <= ?3').bind(size, ev.id, QUOTA).first()) fail(413, 'quota_reached', 'This album is full. Ask the couple.');
+    // but claims never confirmed can't pile up past one album's worth in the 3 hours they stay valid (files sent and never finished)
+    const waiting = await c.env.DB.prepare('SELECT COALESCE(SUM(size), 0) n FROM pending_uploads WHERE created_at > ?1 AND event_id = ?2').bind(now() - 3 * 3600, ev.id).first<{ n: number }>();
+    if (waiting!.n + size > QUOTA) fail(429, 'too_many', 'Too many uploads at once. Wait a while and try again.');
     const id = photoId(); undo = randId(26);
     p = { id, r2_key: `events/${ev.id}/${id}.${ft!.ext}`, thumb_key: thumbSize ? `events/${ev.id}/${id}.thumb.jpg` : null, content_type: ft!.mime, size, created_at: now() };
     await c.env.DB.prepare('INSERT INTO pending_uploads (id, event_id, r2_key, thumb_key, content_type, size, created_at, undo_hash, taken_json) VALUES (?,?,?,?,?,?,?,?,?)')
@@ -500,13 +506,17 @@ export async function adopt(env: Env, p: any, uploader: string | null) {
   }
   const [ins] = await env.DB.batch([
     env.DB.prepare(`INSERT INTO photos (id, event_id, r2_key, thumb_key, uploader_name, content_type, size, etag, created_at, undo_hash, taken_at, taken_src)
-      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12 WHERE EXISTS (SELECT 1 FROM events WHERE id=?2 AND paid_at IS NOT NULL AND bytes_reserved + ?7 <= ?13)`)
-      .bind(id, p.event_id, p.r2_key, thumb, uploader || null, p.content_type, size, head.headers.get('etag'), t, p.undo_hash, taken.taken_at, taken.taken_src, QUOTA),
-    // same guard as the insert: the space is checked where it is counted, so uploads finishing together can't pass the quota
-    env.DB.prepare('UPDATE events SET first_photo_at = COALESCE(first_photo_at, ?1), bytes_reserved = bytes_reserved + ?3 WHERE id=?2 AND paid_at IS NOT NULL AND bytes_reserved + ?3 <= ?4').bind(t, p.event_id, size, QUOTA),
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12 WHERE EXISTS (SELECT 1 FROM events WHERE id=?2 AND paid_at IS NOT NULL AND bytes_reserved + ?7 <= ?13)
+        AND EXISTS (SELECT 1 FROM pending_uploads WHERE id=?14)`) // a retry racing the first call finds the row gone and adds nothing
+      .bind(id, p.event_id, p.r2_key, thumb, uploader || null, p.content_type, size, head.headers.get('etag'), t, p.undo_hash, taken.taken_at, taken.taken_src, QUOTA, p.id),
+    // same guards as the insert: the space is checked where it is counted, so uploads finishing together can't pass the quota
+    env.DB.prepare('UPDATE events SET first_photo_at = COALESCE(first_photo_at, ?1), bytes_reserved = bytes_reserved + ?3 WHERE id=?2 AND paid_at IS NOT NULL AND bytes_reserved + ?3 <= ?4 AND EXISTS (SELECT 1 FROM pending_uploads WHERE id=?5)').bind(t, p.event_id, size, QUOTA, p.id),
     env.DB.prepare('DELETE FROM pending_uploads WHERE id=?').bind(p.id),
   ]);
   if (!ins.meta.changes) {
+    // the other call adopted it first: same answer, and its file must not be queued for deletion
+    const done = await env.DB.prepare('SELECT id FROM photos WHERE event_id=? AND r2_key=?').bind(p.event_id, p.r2_key).first<{ id: string }>();
+    if (done) return { photo_id: done.id };
     await env.DB.batch([...[p.r2_key, thumb].filter(Boolean).map(k => env.DB.prepare('INSERT OR IGNORE INTO pending_deletes VALUES (?,?)').bind(k, nb)),
       env.DB.prepare('DELETE FROM pending_uploads WHERE id=?').bind(p.id)]); // refused for good: the nightly job must not retry it
     const paid = await env.DB.prepare('SELECT 1 FROM events WHERE id=? AND paid_at IS NOT NULL').bind(p.event_id).first();

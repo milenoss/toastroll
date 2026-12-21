@@ -319,7 +319,7 @@ describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains 
     expect(g.groups.length).toBeGreaterThan(0);
     const key = g.groups.find((x: any) => x.counts.photos > 0).key;
     const m = out(await tool(token, 'get_moment_media', { key }));
-    expect(m.items).toContainEqual({ id: 'rp1', kind: 'photo', uploader_name: 'Sam', taken_at: t, src: 'exif' });
+    expect(m.items).toContainEqual({ id: 'rp1', kind: 'photo', taken_at: t, src: 'exif' });
     expect(JSON.stringify([g, m])).not.toMatch(/url|thumb|http/);
     expect((await env.DB.prepare("SELECT mcp_calls FROM events WHERE id='f1'").first<any>()).mcp_calls).toBe(before + 2);
   });

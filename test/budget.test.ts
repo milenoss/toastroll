@@ -419,6 +419,27 @@ describe('budget api', () => {
       expect(marked).toBe(10);
       expect((await DB.prepare("SELECT COUNT(*) n FROM reminders WHERE event_id LIKE 'un%' AND kind='u30'").first<{ n: number }>())!.n).toBe(15);
     });
+    it('a busy expiry night marks the oldest share and the rest later; a requested deletion always goes', async () => {
+      const { runCron } = await import('../src/worker/cron');
+      const DB = env.DB, cronEnv = { ...env, OPERATOR_EMAIL: 'ops@x', RESEND_API_KEY: '' } as Env;
+      const ids = Array.from({ length: 15 }, (_, i) => 'ex' + String(i).padStart(2, '0'));
+      await DB.batch([
+        ...ids.map((id, i) => DB.prepare("INSERT INTO events (id, names, date, email, admin_code_hash, guest_code, created_at, paid_at, plan, expires_at) VALUES (?, 'E & X', '2020-01-01', 'e@x', ?, ?, 0, 1, 'photos', unixepoch() - 40 * 86400 + ?)").bind(id, 'h' + id, 'G' + id, i)),
+        DB.prepare("INSERT INTO events (id, names, date, email, admin_code_hash, guest_code, created_at, paid_at, plan, expires_at, delete_requested_at) VALUES ('exask', 'E & X', '2020-01-01', 'e@x', 'hexask', 'Gexask', 0, 1, 'photos', unixepoch() + 86400, unixepoch() - 8 * 86400)"),
+      ]);
+      const marked = async () => (await DB.prepare("SELECT id FROM events WHERE id LIKE 'ex%' AND deleting_at IS NOT NULL ORDER BY id").all<{ id: string }>()).results.map(r => r.id);
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      try {
+        await runCron(cronEnv);
+        expect(log.mock.calls.some(c => String(c[0]).includes('deletions waiting'))).toBe(true);
+        const first = await marked();
+        expect(first).toContain('exask'); // the couple's request is never held back
+        expect(first.filter(id => id !== 'exask')).toEqual(ids.slice(0, first.length - 1)); // oldest first
+        expect(first.length - 1).toBeGreaterThanOrEqual(10);
+        await runCron(cronEnv);
+        expect((await marked()).length).toBe(16); // the rest follow the next night
+      } finally { log.mockRestore(); }
+    });
     it('an unpaid event is warned first and marked only once the warning is 30 days old', async () => {
       const { runCron } = await import('../src/worker/cron');
       const DB = env.DB, cronEnv = { ...env, OPERATOR_EMAIL: 'ops@x', RESEND_API_KEY: '' } as Env;

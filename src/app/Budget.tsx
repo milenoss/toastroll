@@ -31,7 +31,7 @@ export const plain = (minor: number | null, cur: string) => {
   const d = decimals(cur), v = minor / 10 ** d;
   return minor % 10 ** d ? v.toFixed(d) : String(v);
 };
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const ymd = (d: Date) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD in the viewer's zone, as DayPlan
 const byDue = (a: Payment, b: Payment) => (a.due ?? '9') < (b.due ?? '9') ? -1 : 1;
 
 const Clip = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" /></svg>;

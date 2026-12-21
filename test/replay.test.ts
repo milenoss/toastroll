@@ -127,6 +127,18 @@ describe('capture time through upload, adoption and backfill', () => {
     await env.DB.batch([env.DB.prepare("UPDATE events SET bytes_reserved=0 WHERE id='r1'"), env.DB.prepare("DELETE FROM pending_uploads WHERE event_id='r1'")]);
   });
 
+  it('a retried upload-complete racing the first makes one photo, counts its space once and keeps the file', async () => {
+    const u = await call('POST', '/e/ABCDEFGH/upload-url', { body: { name: 'd.jpg', type: 'image/jpeg', size: 70 } });
+    const p = await env.DB.prepare('SELECT * FROM pending_uploads WHERE id=?').bind(u.j.id).first<any>(); // both calls read the row before either finished
+    const bytes = async () => (await env.DB.prepare("SELECT bytes_reserved b FROM events WHERE id='r1'").first<{ b: number }>())!.b, b0 = await bytes();
+    r2ok(70, 'image/jpeg');
+    const a = await adopt(env, p, null), b = await adopt(env, p, null);
+    expect(b).toEqual(a);
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM photos WHERE r2_key=?').bind(p.r2_key).first<{ n: number }>())!.n).toBe(1);
+    expect(await bytes()).toBe(b0 + 70);
+    expect(await env.DB.prepare('SELECT 1 FROM pending_deletes WHERE r2_key=?').bind(p.r2_key).first()).toBeNull();
+  });
+
   it('an orphan adopted by cron keeps its capture time (AC7); one from before Replay stays unasked', async () => {
     const u = await call('POST', '/e/ABCDEFGH/upload-url', { body: { name: 'b.heic', type: 'image/heic', size: 50, taken: { src: 'file', at: now() - 600 } } });
     const p = await env.DB.prepare('SELECT * FROM pending_uploads WHERE id=?').bind(u.j.id).first<any>();

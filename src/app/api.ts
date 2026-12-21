@@ -46,7 +46,10 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
       // a dead or captive network must fail, not hang a guest's upload slot forever. Files (raw) and the AI draft (timeout: 0) may take longer
       signal: !opts.raw && opts.timeout !== 0 && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(opts.timeout ?? 30_000) : undefined,
     });
-  } catch { throw new ApiError(0, 'offline', "Couldn't reach Toast Roll. Check your connection and try again."); }
+  } catch (e) {
+    if ((e as Error)?.name === 'TimeoutError' && opts.method !== 'GET' && (opts.method || opts.body !== undefined)) throw new ApiError(0, 'timeout', "No answer yet. It may have saved: reload the page and check before trying again.");
+    throw new ApiError(0, 'offline', "Couldn't reach Toast Roll. Check your connection and try again.");
+  }
   const data: any = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error || 'server', data.message || 'Something went wrong. Try again.');
   return data as T;
