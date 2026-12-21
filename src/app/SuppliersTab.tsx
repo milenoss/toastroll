@@ -9,6 +9,7 @@ import { Sheet, LangSelect, Unlock, langName, PHONE, plans, hhmm, type Day, type
 // (plans and hhmm also serve the draft card below)
 import { fmtTime } from '../worker/dayplan';
 import { roleEmoji } from './emoji';
+import { Stage } from './Stage';
 
 const ROLES = { dj: 'DJ', band: 'Band', photographer: 'Photographer', videographer: 'Videographer', caterer: 'Caterer', fireworks: 'Fireworks', florist: 'Florist', venue: 'Venue', mc: 'MC', coordinator: 'Coordinator', other: 'Other' } as const;
 export const roleName = (r: string) => ROLES[r as keyof typeof ROLES] ?? r;
@@ -62,12 +63,13 @@ export function SuppliersTab({ ev, day, reload, focus, clearFocus }: { ev: Event
       {day.call_draft && <DraftCard ev={ev} day={day} reload={reload} />}
       {day.suppliers.length === 0 ? (
         <div className="empty"><span>No suppliers yet.</span><span className="cap">Add your DJ, band, photographer and anyone else working on the day. Each gets their own page with only their part.</span></div>
-      ) : (
+      ) : (<>
+        <CrewStage sups={day.suppliers} open={edit && edit !== 'new' ? edit.id : null} pick={setEdit} />
         <table className="tbl sp-tbl">
           <thead><tr><th>Who</th><th>Arrives</th><th>Their page</th><th><span className="sr-only">Action</span></th></tr></thead>
           <tbody>{day.suppliers.map(s => <Row key={s.id} ev={ev} s={s} locked={locked} on402={() => setNeedsFull(true)} edit={() => setEdit(s)} reload={reload} />)}</tbody>
         </table>
-      )}
+      </>)}
       {day.suppliers.length > 0 && <section className="card" style={{ display: 'grid', gap: 8 }}>
         <div className="dp-head"><span className="eyebrow">House rules</span><button className="btn ghost small" onClick={() => setRule('new')}>+ Rule</button></div>
         {day.rules.length === 0 ? <span className="note">Lines pinned to the top of chosen suppliers' pages, like "Sparklers are lit for the couple only" or "No bouquet toss".</span>
@@ -79,6 +81,19 @@ export function SuppliersTab({ ev, day, reload, focus, clearFocus }: { ev: Event
       {rule && <RuleSheet r={rule === 'new' ? null : rule} reload={reload} close={() => setRule(null)} />}
       {edit && <SupplierSheet ev={ev} day={day} s={edit === 'new' ? null : edit} reload={reload} close={() => setEdit(null)} />}
     </div>
+  );
+}
+
+// the crew: one homepage figure per supplier, in row order, up to six; tapping one opens their sheet like their row does
+const FIGURE: Record<string, string> = { photographer: 'elena', videographer: 'elena', dj: 'luca', band: 'luca', mc: 'luca', caterer: 'joao', florist: 'claire' };
+function CrewStage({ sups, open, pick }: { sups: Sup[]; open: string | null; pick: (s: Sup) => void }) {
+  const six = sups.slice(0, 6), sel = six.findIndex(s => s.id === open);
+  return (
+    <Stage kind="crew" wait="Calling the crew…" sync={o => { o.crew(six.map(s => ({ who: FIGURE[s.role] ?? 'giulia' }))); o.focus(sel); }} pick={i => six[i] && pick(six[i])}
+      labels={six.map((s, i) => ({ key: s.id, cls: 'crew', on: i === sel, name: `${s.name}, ${roleName(s.role)}`, text: <><span>{s.name}</span><b>{roleName(s.role)}</b></>,
+        at: (o: any) => o.ready(i) ? o.at(i) : null, act: () => pick(s) }))}>
+      {sups.length > 6 && <p className="more">and {sups.length - 6} more in the list</p>}
+    </Stage>
   );
 }
 

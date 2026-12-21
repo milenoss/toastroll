@@ -2,7 +2,7 @@
 // HTML labels over it, drag to turn, tap to pick. Always an extra: everything it does can be done in the rows below it.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type Kind = 'day' | 'voice' | 'music' | 'room';
+export type Kind = 'day' | 'voice' | 'music' | 'room' | 'crew' | 'shoot';
 export type Label = { key: string; text: ReactNode; cls?: string; on?: boolean; name?: string; at: (o: any) => number[] | null; act: () => void };
 type Built = { c: HTMLCanvasElement; o: any; made: Record<string, Promise<unknown>>; freeing?: boolean; timer?: number };
 
