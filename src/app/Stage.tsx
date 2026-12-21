@@ -19,7 +19,7 @@ function get(k: Kind, arg: object): Promise<Built> {
   const b = cache[f] ??= (async () => {
     const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true');
     const me: Built = { c, o: null, made: {} }, { build3 } = await import('../home/load3d.js');
-    me.o = await build3(f === 'room' ? 'seating' : 'worlds', c, f === 'room' ? { still: calm, fit: true, ...arg } : { still: calm, spare: 12, strip: true, solo: true }, () => {
+    me.o = await build3(f === 'room' ? 'seating' : 'worlds', c, f === 'room' ? { still: calm, fit: true, ...arg } : { still: calm, spare: 12, strip: true }, () => {
       if (me.freeing) return; // we let it go on purpose
       lost.add(f); cache[f] = undefined; dispatchEvent(new Event('stage-lost'));
     });

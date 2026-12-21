@@ -231,7 +231,8 @@ export function VoiceScreen({ ev, open }: { ev: EventSummary; open: (v: View) =>
   };
 
   const n = list?.[cur], d = n ? len[n.id] : NaN;
-  const stage = <Stage kind="voice" sync={o => { o.focus(playing ? 0 : -1); o.play(playing, performance.now()); }} labels={[]} pick={() => {}} wait="Setting up the recorder…" />;
+  const guests = Math.min(6, list?.length ?? 0); // a guest by the recorder for each note
+  const stage = <Stage kind="voice" sync={o => { o.crowd(guests); o.focus(playing && cur < guests ? cur : -1); o.play(playing, performance.now()); }} labels={[]} pick={() => {}} wait="Setting up the recorder…" />;
   const intro = (body: ReactNode) => <div className="mm">{stage}<div className="mm-row mm-intro">{body}</div></div>;
 
   if (!full) return intro(<><p className="note">Guests leave you a 60-second message from your QR code, and only the two of you can hear them. Voice notes come with Full wedding.</p><Unlock plan={ev.plan} label="Unlock voice notes" /></>);

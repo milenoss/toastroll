@@ -315,7 +315,7 @@ html.dn body { background: none; color: #fff; font-size: 15px; line-height: 1.5;
 .dn .mm-seg { display: none; margin: 0; }
 .dn .dn-open .empty { background: #fff; border: 0; border-radius: 22px; box-shadow: 0 30px 60px -30px #000c; }
 .dn .mm-seg { gap: 4px; padding: 4px; border-radius: 99px; background: #ffffff1a; justify-self: start; }
-.dn .mm-seg button { flex: 1; min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: none; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+.dn .mm-seg button { flex: 1; min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: none; color: #fff; font-weight: 600; font-size: 15px; white-space: nowrap; cursor: pointer; }
 .dn .mm-seg button[aria-pressed="true"] { background: #fff; color: var(--ink); }
 .dn .mm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .dn .mm-head .st-sub { margin: 0; flex: 1 1 260px; }

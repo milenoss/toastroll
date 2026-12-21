@@ -200,7 +200,7 @@ export function Dashboard() {
         {view === 'budget' && <BudgetTab ev={ev} />}
         {view === 'plan' && <Seating />}
         {(view === 'photos' || view === 'voice') && !ev.member && <MemSeg view={view} open={open} />}
-        {view === 'photos' && <Status ev={ev} confirming={confirming} reload={load} collapsed />}
+        {view === 'photos' && status}
         {view === 'photos' && <PhotosScreen ev={ev} reload={load} openBasics={() => start('basics')} />}
         {view === 'voice' && <VoiceScreen ev={ev} open={open} />}
         {view === 'guest' && <GuestTab ev={ev} day={day} reload={load} reloadDay={loadDay} openBasics={() => start('basics')} poses={ev.member ? null : <PoseCard ev={ev} reload={load} />} />}
