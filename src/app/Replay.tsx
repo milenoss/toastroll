@@ -8,8 +8,8 @@ import { exifTime, heicExifAt, heicExifTime, type Taken } from './exif';
 import { toast } from './ui';
 
 // Replay: the day's photos, videos and voice notes under the moment they were taken in.
-type Group = { key: string; no: number; title: string; day: string | null; start_min: number | null; shifted_min: number; counts: { photos: number; videos: number; notes: number } };
-type Data = { tz_missing: boolean; jev: boolean; groups: Group[]; backfill: string[] };
+export type Group = { key: string; no: number; title: string; day: string | null; start_min: number | null; shifted_min: number; counts: { photos: number; videos: number; notes: number } };
+export type Data = { tz_missing: boolean; jev: boolean; groups: Group[]; backfill: string[] };
 type Item = Photo & { kind: 'photo' | 'video' | 'note'; taken_at: number | null; src: 'exif' | 'file' | 'guess' | 'pin' | null };
 const MOVABLE = new Set(['before', 'after', 'unsorted']);
 const total = (g: Group) => g.counts.photos + g.counts.videos + g.counts.notes;
@@ -43,8 +43,7 @@ export function Replay({ ev, openBasics, reloadEvent }: { ev: EventSummary; open
   if (err) return <div className="card"><p className="note bad" role="alert">{err}</p><div><button className="btn small" onClick={() => { setErr(''); reload(); }}>Retry</button></div></div>;
   if (!d) return <p className="note">Loading your day…</p>;
 
-  const moveTo = d.groups.filter(g => g.day || MOVABLE.has(g.key)).concat(['before', 'after', 'unsorted'].filter(k => !d.groups.some(g => g.key === k))
-    .map(k => ({ key: k, title: { before: 'Before the day', after: 'Afterwards', unsorted: 'Unsorted' }[k]! } as Group)));
+  const moveTo = targets(d.groups);
   return (
     <div className="rp">
       {d.tz_missing && <div className="card"><p style={{ margin: 0 }}>Set your venue time zone so Replay can place each photo at the right moment.</p><div><button className="btn small" onClick={openBasics}>Set time zone</button></div></div>}
@@ -58,7 +57,12 @@ export function Replay({ ev, openBasics, reloadEvent }: { ev: EventSummary; open
   );
 }
 
-function GroupRow({ g, moveTo, changed }: { g: Group; moveTo: Group[]; changed: () => void }) {
+// where a photo or note can be moved: the day's moments, then Before / Afterwards / Unsorted
+export const targets = (groups: Group[]) => groups.filter(g => g.day || MOVABLE.has(g.key)).concat(['before', 'after', 'unsorted'].filter(k => !groups.some(g => g.key === k))
+  .map(k => ({ key: k, title: { before: 'Before the day', after: 'Afterwards', unsorted: 'Unsorted' }[k]! } as Group)));
+
+// grid: Photos' moment filter (no voice notes, a plain grid; Move, Keep, Hide and Delete in the viewer)
+export function GroupRow({ g, moveTo, changed, grid }: { g: Group; moveTo: Group[]; changed: () => void; grid?: boolean }) {
   const n = total(g), ref = useRef<HTMLLIElement>(null);
   const [items, setItems] = useState<Item[] | null>(null), [next, setNext] = useState<number | null>(0), [view, setView] = useState<number | null>(null), [moving, setMoving] = useState<string | null>(null);
   const [hiding, setHiding] = useState(false);
@@ -96,6 +100,28 @@ function GroupRow({ g, moveTo, changed }: { g: Group; moveTo: Group[]; changed: 
     setHiding(false); changed();
   };
   const media = (items ?? []).filter(i => i.kind !== 'note');
+  const said = (f: () => Promise<unknown>) => () => f().catch(e => toast((e as Error).message));
+  if (grid) {
+    const v = view !== null ? media[view] : undefined, mv = media.find(i => i.id === moving);
+    return (
+      <div ref={ref as any} className="mm-in">
+        {g.key === 'unsorted' && n > 0 && <p className="note">Taken on another day, or no time saved. Open one and move it.</p>}
+        {g.key === 'junk' && n > 0 && <div className="mm-row"><p className="note">These look like pocket or blurry shots. Nothing is hidden until you say so.</p><button className="btn ghost small" disabled={!items || hiding} onClick={hideAll}>{hiding ? 'Hiding…' : 'Hide all'}</button></div>}
+        {!n ? <p className="note">Nothing here yet.</p> : !items ? <p className="note">Loading…</p> : <div className="grid">{media.map((i, k) => (
+          <button key={i.id} className={'tile ' + (i.kind === 'video' ? 'video' : i.thumb ? 'img' : 'heic')} aria-label={`${i.kind === 'video' ? 'Video' : 'Photo'} by ${i.by || 'a guest'}`} onClick={() => setView(k)}>
+            <Tile p={i} />{i.src === 'guess' && <span className="flag mm-guess">Sorted by picture</span>}
+          </button>))}</div>}
+        {items && next !== null && <button className="btn ghost small" onClick={more}>Show more</button>}
+        {v && <Viewer photo={v} admin onClose={() => setView(null)} onNav={media.length > 1 ? dir => setView(x => ((x! + dir) % media.length + media.length) % media.length) : undefined}
+          onHide={said(async () => { await api('/photos/' + v.id, { method: 'PATCH', body: { hidden: true }, admin: true }); setView(null); gone([v.id]); changed(); toast('Hidden from guests. Unhide it in All.'); })}
+          onDelete={said(async () => { await api('/photos/' + v.id, { method: 'DELETE', admin: true }); setView(null); gone([v.id]); changed(); toast('Deleted'); })}
+          extra={<><button className="btn ghost small" aria-haspopup="dialog" onClick={() => { setMoving(v.id); setView(null); }}>Move to</button>
+            {g.key === 'junk' && <button className="btn ghost small" onClick={() => { setView(null); keep(v.id); }}>Keep</button>}</>} />}
+        {/* the viewer closes first: it keeps focus inside itself */}
+        {mv && <MoveSheet item={mv} from={g.key} moveTo={moveTo} pick={to => move(mv.id, to)} close={() => setMoving(null)} />}
+      </div>
+    );
+  }
 
   return (
     <li ref={ref} className={'rp-g' + (n ? '' : ' rp-empty') + (g.day ? '' : ' synth')}>
@@ -125,7 +151,7 @@ function GroupRow({ g, moveTo, changed }: { g: Group; moveTo: Group[]; changed: 
 }
 
 // "Move to": the day's moments as big rows (emoji, title, time), then Before / Afterwards / Unsorted. A sheet on phones, a side panel on desktop.
-function MoveSheet({ item, from, moveTo, pick, close }: { item: Item; from: string; moveTo: Group[]; pick: (to: string) => void; close: () => void }) {
+export function MoveSheet({ item, from, moveTo, pick, close }: { item: Item; from: string; moveTo: Group[]; pick: (to: string) => void; close: () => void }) {
   const days = new Set(moveTo.filter(m => m.day).map(m => m.day)).size > 1;
   const when = (m: Group) => m.start_min == null || !m.day ? '' : (days && m.day ? new Date(m.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) + ' ' : '') + fmtTime(m.start_min);
   return (
@@ -157,7 +183,7 @@ export function JevSwitch({ on, changed }: { on: boolean; changed: () => void })
 }
 
 // Photos uploaded before Replay: read each one's capture time from the original (JPEG or iPhone HEIC), in this browser.
-function Backfill({ ids, done }: { ids: string[]; done: (r: Sorted) => void }) {
+export function Backfill({ ids, done }: { ids: string[]; done: (r: Sorted) => void }) {
   const [busy, setBusy] = useState(false), [n, setN] = useState(0);
   const run = async () => {
     setBusy(true);

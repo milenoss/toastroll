@@ -367,6 +367,12 @@ describe('voice notes', () => {
     expect((await call('GET', '/photos', { code: 'ABCDEFGHJKMN' })).j.items.map((i: any) => i.id).sort()).toEqual(['a1', 'a2']);
   });
 
+  it('kind=media / kind=notes narrow only the items; counts stay whole; other values change nothing', async () => {
+    const get = (k: string) => call('GET', '/photos?kind=' + k, { code: 'ABCDEFGHJKMN' }).then(r => r.j);
+    expect(await get('media')).toMatchObject({ items: [{ id: 'a1' }], total: 2, notes: 1 });
+    expect((await get('notes')).items.map((i: any) => i.id)).toEqual(['a2']);
+    expect((await get('nope')).items.map((i: any) => i.id).sort()).toEqual(['a1', 'a2']);
+  });
   it('the couple\'s first page counts voice notes for the Home card', async () => {
     expect((await call('GET', '/photos', { code: 'ABCDEFGHJKMN' })).j).toMatchObject({ total: 2, notes: 1 });
   });

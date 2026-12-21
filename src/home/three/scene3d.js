@@ -221,7 +221,9 @@ export function* phone(canvas, { w, h, r }) {
 }
 
 /* ---------- the seat planner: twelve round tables, ninety-six chairs ---------- */
-export function* seating(canvas, { still, fit = false }) {
+// tables: seats per table, the couple's own room (dashboard); none gives the 12 tables of 8 of the homepage and sample.
+// rebuild(tables) swaps the room on the same renderer, disposing the old one.
+export function* seating(canvas, { still, fit = false, tables = null }) {
   const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   gl.toneMapping = ACESFilmicToneMapping;
   gl.toneMappingExposure = 1.12;
@@ -279,9 +281,55 @@ export function* seating(canvas, { still, fit = false }) {
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
-  const spots = [];
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) spots.push([(c - 1.5) * 4.1 + (r % 2 ? 0.55 : -0.3), (r - 1) * 4.15]);
-  yield;
+  const lamp = new PointLight('#ffae66', 5, 4.2, 1.8);
+  lamp.position.set(0, 1.75, 0);
+  scene.add(lamp);
+  const d = new Object3D(),
+    v3 = new Vector3(),
+    seatA = (k, n = 8) => (k / n) * Math.PI * 2 + Math.PI / n,
+    CR = 1.28;
+  let spots = [],
+    seats = [],
+    K = 1,
+    room = null,
+    cloths = null,
+    ring = null,
+    flames = [];
+  function* build(ts) {
+    if (room) {
+      scene.remove(room);
+      const gone = new Set();
+      room.traverse(o => {
+        o.geometry && gone.add(o.geometry);
+        for (const m of [o.material].flat()) if (m) gone.add(m), m.map && gone.add(m.map);
+        o.dispose?.();
+      });
+      gone.forEach(x => x.dispose());
+    }
+    room = new Group();
+    scene.add(room);
+    seats = ts;
+    const n = ts.length,
+      cols = Math.max(1, Math.ceil(Math.sqrt((n * 4) / 3))),
+      rows = Math.ceil(n / cols);
+    spots = ts.map((_, i) => {
+      const r = (i / cols) | 0,
+        c = i % cols;
+      return [(c - (cols - 1) / 2) * 4.1 + (r % 2 ? 0.55 : -0.3), (r - (rows - 1) / 2) * 4.15];
+    });
+    // camera, shadow and fog distances grow with the room; 12 tables of 8 is 1
+    K = Math.max(0.4, cols / 4, rows / 3);
+    const k1 = Math.max(1, K);
+    scene.fog.near = 30 * k1;
+    scene.fog.far = 66 * k1;
+    cam.far = 80 * k1;
+    cam.updateProjectionMatrix();
+    Object.assign(sun.shadow.camera, { left: -11 * k1, right: 11 * k1, top: 11 * k1, bottom: -11 * k1, far: 34 * k1 });
+    sun.shadow.camera.updateProjectionMatrix();
+    yield;
+    yield* furnish();
+  }
+  function* furnish() {
   // linen: a lathe with folds that deepen towards the hem
   const prof = [
       [0, 0.76],
@@ -313,9 +361,6 @@ export function* seating(canvas, { still, fit = false }) {
     china = new MeshPhysicalMaterial({ color: '#fffaf2', roughness: 0.22, clearcoat: 0.6 }),
     brass = new MeshStandardMaterial({ color: '#c9974f', metalness: 1, roughness: 0.28 }),
     wax = new MeshStandardMaterial({ color: '#f0c7ae', roughness: 0.6, emissive: '#ff9d5c', emissiveIntensity: 0.12 });
-  const v3 = new Vector3(),
-    d = new Object3D(),
-    seatA = k => (k / 8) * Math.PI * 2 + Math.PI / 8;
   const many = (geo, mat, list, cast = true) => {
     const m = new InstancedMesh(geo, mat, list.length);
     list.forEach((f, i) => {
@@ -328,17 +373,17 @@ export function* seating(canvas, { still, fit = false }) {
     });
     m.castShadow = cast;
     m.receiveShadow = true;
-    scene.add(m);
+    room.add(m);
     return m;
   };
-  const each = f => spots.flatMap(([x, z], t) => Array.from({ length: 8 }, (_, k) => f(x, z, seatA(k), t, k)));
+  const each = f => spots.flatMap(([x, z], t) => Array.from({ length: seats[t] }, (_, k) => f(x, z, seatA(k, seats[t]), t, k)));
   const at =
     (x, z, a, rad, y, side = 0) =>
     o => {
       o.position.set(x + Math.cos(a) * rad - Math.sin(a) * side, y, z + Math.sin(a) * rad + Math.cos(a) * side);
       o.rotation.y = -a - Math.PI / 2;
     };
-  const cloths = many(
+  cloths = many(
     cloth,
     linen,
     spots.map(
@@ -388,7 +433,6 @@ export function* seating(canvas, { still, fit = false }) {
   );
   yield;
   // bentwood chairs
-  const CR = 1.28;
   many(
     new CylinderGeometry(0.205, 0.2, 0.035, 28),
     cane,
@@ -511,21 +555,21 @@ export function* seating(canvas, { still, fit = false }) {
   gx.fillRect(0, 0, 128, 128);
   const gt = new CanvasTexture(gc);
   gt.colorSpace = SRGBColorSpace;
-  const flames = cand.map(([x, z, h]) => {
+  flames = cand.map(([x, z, h]) => {
     const s = new Sprite(new SpriteMaterial({ map: gt, blending: AdditiveBlending, depthWrite: false, fog: false }));
     s.position.set(x, 0.8 + h + 0.02, z);
     s.scale.setScalar(0.34);
-    scene.add(s);
+    room.add(s);
     return s;
   });
-  const lamp = new PointLight('#ffae66', 5, 4.2, 1.8);
-  lamp.position.set(0, 1.75, 0);
-  scene.add(lamp);
-  // an empty chair glows
-  const ring = new InstancedMesh(new TorusGeometry(0.27, 0.022, 10, 40), new MeshBasicMaterial({ color: '#ffb27d', toneMapped: false }), 96);
+  // an empty chair glows: one ring per seat in the room
+  const total = seats.reduce((a, b) => a + b, 0);
+  ring = new InstancedMesh(new TorusGeometry(0.27, 0.022, 10, 40), new MeshBasicMaterial({ color: '#ffb27d', toneMapped: false }), Math.max(1, total));
   ring.count = 0;
   ring.frustumCulled = false;
-  scene.add(ring);
+  room.add(ring);
+  }
+  yield* build(tables?.length ? tables : Array(12).fill(8));
   yield gl.compileAsync(scene, cam);
   let VW = 1,
     VH = 1,
@@ -536,7 +580,7 @@ export function* seating(canvas, { still, fit = false }) {
   const v = new Vector3();
   const chair = (t, k, y = 0.95, r = CR + 0.06) => {
     const [x, z] = spots[t],
-      a = seatA(k);
+      a = seatA(k, seats[t]);
     return v.set(x + Math.cos(a) * r, y, z + Math.sin(a) * r);
   };
   const ease = (a, b, dt) => (still() ? b : a + (b - a) * (1 - Math.exp(-dt * 0.0052)));
@@ -555,7 +599,7 @@ export function* seating(canvas, { still, fit = false }) {
         tall = VW / VH < 0.8;
       goal =
         t < 0
-          ? { x: tall ? 0.1 : 0, z: tall ? 0 : -0.35, d: tall ? 39 : 19.5, p: tall ? 1.1 : 0.98, y: 0, w: tall ? Math.PI / 2 : 0 }
+          ? { x: tall ? 0.1 : 0, z: tall ? 0 : -0.35, d: (tall ? 39 : 19.5) * K, p: tall ? 1.1 : 0.98, y: 0, w: tall ? Math.PI / 2 : 0 }
           : { x, z, d: tall ? 9.4 : 6.3, p: 0.98, y: tall ? 0.35 : 0.6, w: tall ? Math.PI / 2 : 0 };
       if (fit) {
         const a = VW / VH;
@@ -563,16 +607,23 @@ export function* seating(canvas, { still, fit = false }) {
         goal.x = t < 0 ? -0.05 : x;
         goal.z = t < 0 ? 0.1 : z;
         goal.p = 1.02;
-        goal.d = t < 0 ? Math.max(18.6 / (0.611 * a), 18.5) : Math.max(6.2, 4.9 / (0.611 * a));
+        goal.d = t < 0 ? Math.max(18.6 / (0.611 * a), 18.5) * K : Math.max(6.2, 4.9 / (0.611 * a));
         goal.y = t < 0 ? 0 : 0.4;
       }
     },
     turn(a) {
       yaw += a;
     },
+    get tables() {
+      return seats;
+    },
+    rebuild(ts) {
+      for (const _ of build(ts));
+    },
     empty(list) {
-      ring.count = Math.min(96, list.length);
-      list.slice(0, 96).forEach(([t, k], i) => {
+      const max = ring.instanceMatrix.count;
+      ring.count = Math.min(max, list.length);
+      list.slice(0, max).forEach(([t, k], i) => {
         const c = chair(t, k, 0.5, CR);
         d.position.copy(c);
         d.rotation.set(Math.PI / 2, 0, 0);

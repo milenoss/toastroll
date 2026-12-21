@@ -979,8 +979,9 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
     const hist = new Float32Array(240);
     let head = 0,
       acc = 0;
-    // the guests
+    // the guests (crowd: how many stand there; the homepage and sample show all)
     const G = [];
+    let crowd = 99;
     for (const [i, n] of (solo ? [] : WHO).entries()) {
       yield;
       const p = GUEST[n](),
@@ -1030,6 +1031,10 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       };
     Object.assign(w, {
       WHO,
+      // the dashboard: one guest per voice note, up to six (they arrive as notes do)
+      crowd(n) {
+        if (crowd !== n) (crowd = n), w.layout();
+      },
       layout() {
         R.scale.setScalar(tall ? 0.62 : 0.86);
         R.position.set(0, 0, tall ? 1.5 : 2);
@@ -1039,7 +1044,10 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
           q.ri.visible = tall && i > 2;
           if (tall) q.g.position.set([-1.5, 0, 1.5][i % 3], i < 3 ? 0 : 1.2, i < 3 ? -1.5 : -3.1), (q.g.rotation.y = -q.g.position.x * 0.12);
           else {
-            const a = mix(-1.2, 1.2, i / 5);
+            // fewer guests stand closer together, so a narrow screen still shows them all (six: the full arc)
+            const m = Math.min(crowd, G.length),
+              span = 1.2 * ((Math.max(1, m) - 1) / 5 * 0.8 + 0.2),
+              a = m < 2 ? 0 : mix(-span, span, i / (m - 1));
             q.g.position.set(Math.sin(a) * 6.1, 0, 1.5 - Math.cos(a) * 5);
             q.g.rotation.y = -a * 0.62;
           }
@@ -1146,7 +1154,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
         bars.instanceMatrix.needsUpdate = true;
         G.forEach((q, i) => {
           q.k = still() ? 1 : clamp((ms - q.t0) / 620);
-          q.g.visible = q.k > 0;
+          q.g.visible = q.k > 0 && i < crowd;
           const on = i === sel && talking;
           q.talk += ((on ? 1 : 0) - q.talk) * (1 - Math.exp(-dt * 0.008));
           const e = Math.max(0.001, pop(q.k)),
@@ -1228,6 +1236,9 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
     },
     level(f) {
       made.voice.level = f;
+    },
+    crowd(n) {
+      made.voice?.crowd?.(n);
     },
     focus(i) {
       world.focus(i);
