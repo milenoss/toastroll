@@ -858,7 +858,89 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
 
   /* ---------- voice notes: guests round a tape recorder, sound running over the gravel ---------- */
   const WHO = ['nonna', 'theo', 'mei', 'jack', 'rosa', 'sam'];
-  function* makeVoice() {
+  // a record player: wooden plinth, spinning vinyl with a printed label, a tonearm that swings on when a song plays
+  function turntable(T) {
+    const vinyl = mat('#17161d', { roughness: 0.22, clearcoat: 0.8 }),
+      groove = mat('#2c2a36', { roughness: 0.3 }),
+      cream = mat('#fff4e8', { roughness: 0.6 });
+    add(T, box(3.4, 0.42, 2.7, 0.14), wood, 0, 0.21, 0);
+    add(T, box(3.3, 0.04, 2.6, 0.02), cream, 0, 0.44, 0);
+    const plat = new Group();
+    T.add(plat);
+    plat.position.set(-0.32, 0.47, 0);
+    add(plat, new CylinderGeometry(1.12, 1.12, 0.06, 64), brass, 0, 0, 0);
+    add(plat, new CylinderGeometry(1.06, 1.06, 0.04, 64), vinyl, 0, 0.05, 0);
+    for (let r = 0.5; r < 1.02; r += 0.075) add(plat, new TorusGeometry(r, 0.006, 4, 72), groove, 0, 0.072, 0).rotation.x = PI / 2;
+    // the label: a canvas so it can carry the song's name
+    const lc = document.createElement('canvas');
+    lc.width = lc.height = 512;
+    const lt = new CanvasTexture(lc);
+    lt.colorSpace = SRGBColorSpace;
+    const face = add(plat, new CircleGeometry(0.4, 48), new MeshStandardMaterial({ map: lt, roughness: 0.6 }), 0, 0.074, 0);
+    face.rotation.x = -PI / 2;
+    add(plat, new CylinderGeometry(0.03, 0.03, 0.16, 12), brass, 0, 0.1, 0);
+    const label = (a = 'Toast Roll', b = 'Your songs') => {
+      const x = lc.getContext('2d');
+      x.fillStyle = '#c9ccff';
+      x.beginPath();
+      x.arc(256, 256, 256, 0, 7);
+      x.fill();
+      x.strokeStyle = '#14163c33';
+      x.lineWidth = 6;
+      x.beginPath();
+      x.arc(256, 256, 236, 0, 7);
+      x.stroke();
+      x.fillStyle = '#14163c';
+      x.textAlign = 'center';
+      const fit = (t, size, y, w) => {
+        let f = size;
+        do x.font = `600 ${f}px system-ui, sans-serif`;
+        while (x.measureText(t).width > w && (f -= 2) > 18);
+        x.fillText(t, 256, y);
+      };
+      fit(a.slice(0, 40), 52, 200, 400);
+      fit(b.slice(0, 40), 34, 342, 380);
+      x.fillStyle = '#14163c';
+      x.beginPath();
+      x.arc(256, 256, 18, 0, 7);
+      x.fill();
+      lt.needsUpdate = true;
+    };
+    label();
+    // the tonearm
+    const arm = new Group();
+    T.add(arm);
+    arm.position.set(1.15, 0.5, -0.95);
+    add(arm, new CylinderGeometry(0.16, 0.2, 0.14, 24), brass, 0, 0, 0);
+    tube(
+      arm,
+      mat('#d8dbe6', { metalness: 0.9, roughness: 0.25 }),
+      [
+        [0, 0.12, 0],
+        [-0.5, 0.14, 0.12],
+        [-1.15, 0.12, 0.42],
+        [-1.4, 0.1, 0.6],
+      ],
+      0.028
+    );
+    add(arm, box(0.16, 0.06, 0.26, 0.02), mat('#14163c'), -1.42, 0.08, 0.62);
+    add(arm, new CylinderGeometry(0.09, 0.09, 0.18, 16), mat('#14163c'), 0.2, 0.12, -0.1).rotation.z = PI / 2;
+    // knobs
+    for (let i = 0; i < 2; i++) add(T, new CylinderGeometry(0.12, 0.12, 0.08, 20), brass, 1.2 + i * 0.32, 0.48, 0.95);
+    T.position.y = 0.22;
+    let swing = 1; // resting beside the record; 0.65 puts the needle on the grooves
+    return {
+      label,
+      draw(spin, playing, dt) {
+        plat.rotation.y = -spin * 2.2;
+        swing += ((playing ? 0.65 : 1) - swing) * (1 - Math.exp(-dt * 0.004));
+        arm.rotation.y = swing;
+      },
+    };
+  }
+
+  // music: the same court with a record player instead of the recorder; its guests dance
+  function* makeVoice(music = false) {
     const w = court(),
       S = w.scene;
     S.fog.near = 24;
@@ -871,6 +953,11 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       T = new Group();
     S.add(R);
     R.add(T);
+    let needle = null,
+      reels = [],
+      deck = null;
+    if (music) deck = turntable(T);
+    else {
     const shell = mat('#ff9d78', { roughness: 0.42, clearcoat: 0.5 }),
       cream = mat('#fff4e8', { roughness: 0.6 }),
       dark = mat('#22222b', { roughness: 0.35 });
@@ -905,11 +992,11 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
         0.35
       );
     fuse(T);
-    const needle = new Group();
+    needle = new Group();
     T.add(needle);
     needle.position.set(0.12, -0.74, 0.362);
     add(needle, box(0.014, 0.27, 0.008, 0.003), mat('#b03a2c'), 0, 0.135, 0);
-    const reels = [-1, 1].map(s => {
+    reels = [-1, 1].map(s => {
       const g = new Group();
       T.add(g);
       g.position.set(s * 0.66, 0.38, 0.36);
@@ -938,6 +1025,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
     );
     T.rotation.x = -0.5;
     T.position.y = 1.18;
+    }
     add(
       R,
       lathe(
@@ -981,7 +1069,8 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       acc = 0;
     // the guests (crowd: how many stand there; the homepage and sample show all)
     const G = [];
-    let crowd = 99;
+    let crowd = 99,
+      danced = [];
     for (const [i, n] of (solo ? [] : WHO).entries()) {
       yield;
       const p = GUEST[n](),
@@ -1035,8 +1124,15 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       crowd(n) {
         if (crowd !== n) (crowd = n), w.layout();
       },
+      // music: how many songs have played (their guests dance), and the song on the record's label
+      dance(flags) {
+        danced = flags;
+      },
+      label(a, b) {
+        deck?.label(a, b);
+      },
       layout() {
-        R.scale.setScalar(tall ? 0.62 : 0.86);
+        R.scale.setScalar((tall ? 0.62 : 0.86) * (music ? 1.3 : 1));
         R.position.set(0, 0, tall ? 1.5 : 2);
         slot.set(0, tall ? 1.3 : 1.75, R.position.z);
         G.forEach((q, i) => {
@@ -1061,7 +1157,9 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
           w.goal = { x: 0, y: 1.05, z: 1.5, d: (i < 0 ? 9.6 : 7.6) * Math.max(1, 1.5 / a), p: i < 0 ? 0.42 : 0.34, w: 0 };
           return;
         }
-        if (i < 0) w.goal = { x: 0, y: tall ? 0.5 : 0.9, z: tall ? -1 : -0.55, d: tall ? 18.5 : 13.6, p: tall ? 0.72 : 0.52, w: 0 };
+        // music: the record player stays in frame; a song on brings the camera in over the record, with the dancers behind
+        if (music) w.goal = { x: 0, y: 0.6, z: tall ? 0.6 : 0.4, d: (i < 0 ? 11.5 : 9) * (tall ? 1.35 : 1), p: i < 0 ? 0.62 : 0.5, w: i < 0 ? 0 : 0.12 };
+        else if (i < 0) w.goal = { x: 0, y: tall ? 0.5 : 0.9, z: tall ? -1 : -0.55, d: tall ? 18.5 : 13.6, p: tall ? 0.72 : 0.52, w: 0 };
         else {
           const q = G[i].g.position;
           w.goal = {
@@ -1126,14 +1224,17 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
           hist[head] = amp;
         }
         spin += dt * 0.001 * (talking ? 2.6 : arrive > 0 ? 3 : 0.35);
-        reels.forEach((r, i) => {
-          r.g.rotation.z = -spin;
-        });
-        const done = talking ? clamp((ms - play) / 9000) : 0.35;
-        reels[0].tape.scale.set(mix(1, 0.62, done), 1, mix(1, 0.62, done));
-        reels[1].tape.scale.set(mix(0.62, 1, done), 1, mix(0.62, 1, done));
-        needle.rotation.z = 0.85 - amp * 1.6;
-        const r0 = tall ? 1.75 : 2.3,
+        if (deck) deck.draw(spin, talking, dt);
+        else {
+          reels.forEach(r => {
+            r.g.rotation.z = -spin;
+          });
+          const done = talking ? clamp((ms - play) / 9000) : 0.35;
+          reels[0].tape.scale.set(mix(1, 0.62, done), 1, mix(1, 0.62, done));
+          reels[1].tape.scale.set(mix(0.62, 1, done), 1, mix(0.62, 1, done));
+          needle.rotation.z = 0.85 - amp * 1.6;
+        }
+        const r0 = (tall ? 1.75 : 2.3) * (music ? 1.35 : 1),
           dr = tall ? 0.42 : 0.56;
         for (let r = 0; r < RN; r++) {
           const a = hist[(head - r * 9 + 240) % 240],
@@ -1163,7 +1264,18 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
           q.h.scale.setScalar(q.s * e);
           q.h.position.y = 0.1 + hop;
           const p = q.p;
-          if (q.n === 'nonna') MOVES.nonna(p, on ? t * 1.4 : t * 0.5, 0);
+          // music: a played song's guest dances, the playing one most of all; the rest sway
+          const dance = music && !still() && (danced[i] || on) ? (on ? 1 : 0.6) : 0;
+          q.dance = (q.dance ?? 0) + (dance - (q.dance ?? 0)) * (1 - Math.exp(-dt * 0.006));
+          if (music) {
+            const b = t * (on ? 7.2 : 5.4) + i * 1.7, d = q.dance;
+            q.h.position.y += Math.abs(Math.sin(b)) * 0.22 * d;
+            q.h.rotation.y = Math.sin(b * 0.5) * 0.5 * d + Math.sin(t * 0.7 + i) * 0.12;
+            p.arms[0].to(-0.55 - d * 0.1, 0.98 + d * (0.75 + Math.sin(b) * 0.25), 0.2 + d * 0.15);
+            p.arms[1].to(0.55 + d * 0.1, 0.98 + d * (0.75 - Math.sin(b) * 0.25), 0.2 + d * 0.15);
+            p.body.rotation.y = Math.sin(b * 0.5) * 0.25 * d;
+            p.head.rotation.set(Math.sin(b) * 0.1 * d, Math.sin(t * 0.5 + i * 1.3) * 0.14, Math.sin(b) * 0.08 * d);
+          } else if (q.n === 'nonna') MOVES.nonna(p, on ? t * 1.4 : t * 0.5, 0);
           else {
             const y = on ? voice * 0.3 : 0;
             p.arms[0].to(-0.5, 0.98 + q.talk * (0.35 + y), 0.2 + q.talk * 0.3);
@@ -1171,7 +1283,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
             p.body.rotation.y = Math.sin(t * 0.6 + i) * 0.06;
             p.head.rotation.set(on ? voice * 0.12 - 0.03 : 0, Math.sin(t * 0.5 + i * 1.3) * 0.14 * (1 - q.talk), Math.sin(t * 0.9 + i) * 0.05);
           }
-          p.body.scale.y = 1 + (on ? voice * 0.025 : Math.sin(t * 1.6 + i) * 0.006);
+          if (!music) p.body.scale.y = 1 + (on ? voice * 0.025 : Math.sin(t * 1.6 + i) * 0.006);
           blink(p, t, i);
           const o = orbs[i],
             f = still() ? 1 : (ms - q.t0 - 380) / 620;
@@ -1184,7 +1296,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
         });
         for (let k = 6; k < 14; k++) {
           const o = orbs[k];
-          if (solo || !talking || sel < 0) {
+          if (solo || music || !talking || sel < 0) {
             o.material.opacity *= 0.85;
             continue;
           }
@@ -1214,7 +1326,7 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       return world && Object.keys(made).find(k => made[k] === world);
     },
     *prep(n) {
-      const w = n === 'day' ? yield* makeDay() : yield* makeVoice();
+      const w = n === 'day' ? yield* makeDay() : yield* makeVoice(n === 'music');
       yield gl.compileAsync(w.scene, w.cam);
       made[n] = w;
     },
@@ -1238,7 +1350,13 @@ export function* worlds(canvas, { still, spare = 0, strip = false, solo = false 
       made.voice.level = f;
     },
     crowd(n) {
-      made.voice?.crowd?.(n);
+      world?.crowd?.(n);
+    },
+    dance(flags) {
+      world?.dance?.(flags);
+    },
+    label(a, b) {
+      world?.label?.(a, b);
     },
     focus(i) {
       world.focus(i);

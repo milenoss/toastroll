@@ -7,6 +7,7 @@ import { Sheet, Unlock, errMsg, plans, type Cue, type Day, type Plan, type Shot 
 import { momentEmoji } from './emoji';
 import { fmtTime, doneTime, type Moment } from '../worker/dayplan';
 import { doneCounts } from './homeData';
+import { Stage } from './Stage';
 
 const EN = LABELS.en;
 // "n of m taken" with a bar, as in the sample
@@ -46,9 +47,22 @@ export function MusicTab({ wedding, day, reload, goDay }: { wedding: string; day
   const { moments, cues } = day, [n, m] = doneCounts(day).songs;
   // songs in the order they play: by moment time, then the order they were added
   const list = moments.flatMap(mo => cues.filter(c => c.moment_id === mo.id).map(c => ({ c, mo })));
+  // the record player: tap a song and the needle drops on it (looks only: we keep names and links, not the music)
+  const [on, setOn] = useState<string | null>(null), k = list.findIndex(x => x.c.id === on), now = list[k]?.c;
+  const guests = Math.min(6, list.length);
   const ps = plans(day, wedding);
   return (
     <div className="dayplan ms">
+      <Stage kind="music" wait="Setting up the record player…" labels={[]} pick={() => {}} sync={o => {
+        o.crowd(guests); o.dance(list.slice(0, guests).map(x => x.c.done_at != null));
+        o.label(now ? now.song : 'Toast Roll', now ? now.artist || fmtTime(list[k].mo.start_min) : list.length ? `${list.length} must-play ${list.length === 1 ? 'song' : 'songs'}` : 'Your songs');
+        o.focus(now && k < guests ? k : -1); o.play(!!now, performance.now());
+      }} />
+      {list.length > 0 && <div className="now mm-now ms-now">
+        <button type="button" className="play" aria-label={now ? 'Lift the needle' : 'Put on the first song'} onClick={() => setOn(now ? null : list[0].c.id)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{now ? <rect x="7" y="7" width="10" height="10" rx="1.500" /> : <path d="M8 5.500v13l10.500-6.500z" />}</svg></button>
+        <div><b>{now ? now.song : 'On the record'}</b><span>{now ? [now.artist, `${fmtTime(list[k].mo.start_min)} ${list[k].mo.title}`].filter(Boolean).join(' · ') : 'Tap a song to put it on. Played songs keep their guest dancing.'}</span></div>
+      </div>}
       <section className="ms-sec ms-card" aria-labelledby="pl-h">
         <h3 id="pl-h" className="eyebrow">{ps.length > 1 ? 'Playlists' : 'Playlist'}</h3>
         <p className="note">Make the playlist in Spotify, Apple Music or YouTube Music, then paste its share link. Your DJ or band gets an Open playlist button.</p>
@@ -63,7 +77,8 @@ export function MusicTab({ wedding, day, reload, goDay }: { wedding: string; day
           {list.length === 0 ? <p className="note">No songs yet. Add the ones your DJ or band must play, and when.</p>
             : <ul className="ms-list ms-card">{list.map(({ c, mo }) => (
               <li key={c.id} className={'ms-row' + (c.done_at != null ? ' done' : '')}>
-                <time className="ms-t">{fmtTime(mo.start_min)}</time>
+                <button type="button" className="ms-t ms-on" aria-pressed={on === c.id} aria-label={`${on === c.id ? 'Lift the needle off' : 'Put on'} ${c.song}`} onClick={() => setOn(on === c.id ? null : c.id)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">{on === c.id ? <rect x="7" y="7" width="10" height="10" rx="1.500" /> : <path d="M8 5.500v13l10.500-6.500z" />}</svg><time>{fmtTime(mo.start_min)}</time></button>
                 <span className="ms-g"><b>{c.song}</b>{c.artist && <> · {c.artist}</>}
                   <small>{momentEmoji(mo.title) && <span aria-hidden="true">{momentEmoji(mo.title)} </span>}{[mo.title, cueWhen(c), c.signal_by].filter(Boolean).join(' · ')}</small> {by(c)}</span>
                 {acts('cues', c.id, c.song, `Delete ${c.song}?`, () => setCue(c))}

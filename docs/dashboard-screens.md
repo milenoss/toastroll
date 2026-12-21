@@ -41,6 +41,7 @@ Every section looks and moves like `/sample-dashboard`, with the couple's own da
 The sample has neither, so they use its pieces.
 - Must-take: the mood board hangs on the same string as Photos, then "n of m taken" with a progress bar, then shots as rows under their moment, must-haves starred, ticked ones struck through with who and when. Add common photos, Custom photo, Pinterest link, captions, remove: as now.
 - Music: playlists, then songs as rows by time. Same actions.
+- Music prototype (Milen, 21 Dec): a record player on the voice court (`kind="music"`). One guest per song, up to six; a played song's guest dances. Tap a song: the tonearm swings on, the label and the bar under the stage show it, its guest dances hardest. Looks only: no audio.
 
 ## Suppliers, Budget, Guest page, Claude
 - Suppliers: the sample's table (Who, Arrives, Their page, action); on phones each is a row. Link status, WhatsApp, email, call times draft, rules, languages, new link and remove stay, in the supplier's sheet or below.
