@@ -103,6 +103,8 @@ const BATCH2: [path: string, words: number][] = [
   ['/google-photos-shared-album-wedding', 0], ['/icloud-shared-album-wedding', 0],
   // SEO batch C (2026-12-07): commercial pages get tables and FAQs.
   ['/how-to-collect-photos-from-a-group', 750], ['/how-to-collect-wedding-photos-from-guests', 850], ['/compare', 580], ['/kululu-vs-guestpix', 650],
+  // RSVP invitations (2026-12-22)
+  ['/free-wedding-rsvp', 600],
 ];
 const mainWords = (html: string) => {
   const m = html.match(/<main[\s\S]*?<\/main>/)![0].replace(/<section class="free-planner">[\s\S]*?<\/section>/g, ' ');

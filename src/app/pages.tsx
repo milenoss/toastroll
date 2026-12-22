@@ -63,7 +63,7 @@ const NL = 'Not listed on the pages we checked';
 const PROWS = ['Price for couples', 'How they make money', 'Planning tools', 'Day plan shared with suppliers', 'Supplier pages in their language', 'Running late on the day', 'Music cues and must-take photos', 'Guest photo album', 'Weather and plan B', 'Wedding website and registry'];
 const FW = ' (Full wedding, $79)';
 const PLAN = [
-  'Planning free; Photos $39 once; Full wedding $79 once', 'Couples pay once; no vendor ads', 'Budget with reminders and receipts, seating chart, day plan, supplier list',
+  'Planning free; Photos $39 once; Full wedding $79 once', 'Couples pay once; no vendor ads', 'Budget with reminders and receipts, RSVP invitations, seating chart, day plan, supplier list',
   'Yes: each supplier gets a phone page with their part of the day' + FW, 'Yes, 8 languages' + FW, 'Yes: one tap moves the rest of the day and every supplier page updates' + FW,
   'Yes, music cues for the DJ or band and must-take photos for the photographer' + FW, 'QR album, no app or account, unlimited guests ($39)',
   'Rain and wind warnings for outdoor moments, plan B places, sunset and golden hour' + FW, 'No',
@@ -321,6 +321,13 @@ const SEAT_UK_FAQ: QA = [
   ['Can we print a blank table plan template?', 'Yes. Add your tables and set the seats on each, then print on A4 before seating anyone. Every seat prints as a line to write a name on.'],
 ];
 
+const RSVP_FAQ: QA = [
+  ['Is the wedding RSVP really free?', 'Yes. RSVP invitations are part of the free planning tools on every wedding, with no card needed. Paid plans add the guest photo album and supplier pages; the RSVP works without them.'],
+  ['Do guests need an app or an account?', 'No. Each household opens its own link in any phone or computer browser, answers yes or no for each person, and adds any food needs.'],
+  ['Can we send the RSVP links ourselves?', 'Yes. Copy any household’s link into WhatsApp, a text message or your own email, or let Toast Roll email it for you. Both work the same way.'],
+  ['Can guests bring a plus-one?', 'If you allow it for that household. The guest can then add their plus-one’s name, and they appear on your seating plan too.'],
+  ['How do we get numbers for the caterer?', 'The invitations page counts everyone coming and everyone with food needs, and lists the food needs by name. You can download the list as a spreadsheet file.'],
+];
 const TL_US_FAQ: QA = [
   ['How far in advance should we make our wedding day timeline?', 'Start a draft two to three months before the wedding, once your main vendors are booked, and finish it about two weeks before. Send each vendor their part a week out.'],
   ['What time should the ceremony start?', 'Work back from dinner and from sunset. A 3pm or 4pm ceremony puts dinner at a normal time; for outdoor portraits in golden hour, end the ceremony 30 to 60 minutes before sunset.'],
@@ -768,6 +775,7 @@ export const PAGES: Record<string, PageDef> = {
           <li><b>Start with the first three items:</b> the budget, the guest list and the date. Almost every other decision depends on them.</li>
           <li><b>Book the hardest-to-get suppliers first.</b> Popular venues and photographers often book a year or more ahead, especially for summer Saturdays.</li>
           <li><b>Split the list.</b> Go through it together and put a name next to each task, so nothing waits on the other person.</li>
+          <li><b>Send the invitations with personal links.</b> A <Link to="/free-wedding-rsvp">free wedding RSVP</Link> gives each household its own link and counts the replies for you.</li>
           <li><b>Check in once a week</b> for twenty minutes. It’s easier than a weekend of catching up every few months.</li>
           <li><b>Add your own tasks</b> in the margins of the printout. Every wedding has a few that no list predicts, like a dog that needs a sitter or a relative who needs a lift from the station.</li>
         </ul>
@@ -946,6 +954,47 @@ export const PAGES: Record<string, PageDef> = {
       </Page>
     ),
   },
+  '/free-wedding-rsvp': {
+    title: 'Free Wedding RSVP: Personal Links and Email · Toast Roll',
+    description: 'Free wedding RSVP: each household gets its own link by email or message, guests add food needs, and every yes goes straight onto your free seating plan.',
+    faq: RSVP_FAQ,
+    render: () => (
+      <Page eyebrow="Free RSVP" h1="Free wedding RSVP, straight into your seating plan">
+        <p className="lead">Send every household its own invitation link, by email or in a message. Guests tap yes or no for each person and tell you about any food needs. Every yes lands on your seating plan, waiting for a chair. It’s free on every wedding, with no app for guests and no account.</p>
+        <p><Link to="/sample-dashboard#invites" className="btn">See it in the sample dashboard</Link></p>
+        <h2>How it works</h2>
+        <ol>
+          <li><b>Add your guests by household.</b> “Rosa &amp; Theo”, “The Okafors”, “Sam, plus one”. A household is up to 8 names, and you choose who may bring a plus-one.</li>
+          <li><b>Send the links.</b> Toast Roll can email each household for you, or you copy each link into WhatsApp, a text or your own email. Every link is private to that household.</li>
+          <li><b>Guests reply on their phone.</b> They open a small invitation with your names, the date, the venue and your reply-by date, then answer yes or no for each person. No password, no download.</li>
+          <li><b>Every yes goes onto the seating plan.</b> Each guest who says yes appears in your <Link to="/free-wedding-seating-chart">seating chart</Link> without a chair, with their food needs as a note. A no takes them off again.</li>
+        </ol>
+        <h2>Food needs, not a dinner menu</h2>
+        <p>Most couples don’t know the menu when the invitations go out, and every wedding’s food is different. So the form asks one thing: does this person have food needs? Vegetarian, vegan, halal, a nut allergy, no shellfish. The answer is free text, so nobody is forced into a box.</p>
+        <p>When you meet your caterer, the invitations page shows how many people are coming, how many have food needs, and the list with each name. Download it as a spreadsheet file and send it on.</p>
+        <h2>Reminders that don’t nag</h2>
+        <p>Your list shows who hasn’t opened the invitation, who has opened it and not answered, who is coming and who can’t. Tap Remind and the household gets a short note: you still need their reply by your date. Email reminders stop after two per household, at least three days apart, so nobody gets spammed.</p>
+        <h2>What it costs</h2>
+        <p>Nothing. RSVP invitations are part of the free planning tools, with the <Link to="/guides/wedding-checklist">wedding checklist</Link>, budget, day plan and seating chart. You pay only if you want the guest photo album ($39 once) or the full wedding day with supplier pages ($79 once). Up to 300 households per wedding, and up to 100 invitation emails a day.</p>
+        <h2>Toast Roll RSVP compared with an RSVP form</h2>
+        <table>
+          <thead><tr><th></th><th>A shared RSVP form</th><th>Toast Roll</th></tr></thead>
+          <tbody>
+            <tr><td>Who can answer</td><td>Anyone with the link, for anyone</td><td>Only that household, for its own names</td></tr>
+            <tr><td>Duplicates and typos</td><td>Common: you match names by hand</td><td>None: names are yours, guests only pick yes or no</td></tr>
+            <tr><td>Seating plan</td><td>Copy the answers over yourself</td><td>Every yes is already on it</td></tr>
+            <tr><td>Reminders</td><td>Chase people one by one</td><td>One tap for everyone who hasn’t answered</td></tr>
+            <tr><td>Caterer numbers</td><td>Count them up</td><td>Counted, with food needs by name</td></tr>
+          </tbody>
+        </table>
+        <h2>Your guests’ details stay private</h2>
+        <p>A guest only ever sees their own household’s names and reply, never who else is invited. Email addresses are used to send your invitation and reminders, nothing else, and every email has a link to stop them. You can delete a reply or a household at any time.</p>
+        <p>On the day itself, the same wedding has a <Link to="/wedding-photo-qr-code">QR code album</Link> for guest photos and a <Link to="/wedding-run-of-show">run of show</Link> for your suppliers. Start with the free planning tools and add those when you want them.</p>
+        <Faq items={RSVP_FAQ} />
+        <Cta text="Create your wedding, free" />
+      </Page>
+    ),
+  },
   '/free-wedding-seating-chart': {
     title: 'Free Wedding Seating Chart Template & Maker · Toast Roll',
     description: 'Free wedding seating chart template and maker: paste your guest list, seat guests by table, print on Letter. Etiquette, ideas and alphabetical charts.',
@@ -957,7 +1006,7 @@ export const PAGES: Record<string, PageDef> = {
         alt={<AltLink to="/wedding-seating-plan" uk />}>
         <h2>How to make a wedding seating chart</h2>
         <ol>
-          <li><b>Wait for final RSVPs.</b> A seating chart built on a guest list that’s still moving gets redone. Start a rough version early if you like, but lock it in once replies are in, usually two to three weeks before the wedding.</li>
+          <li><b>Wait for final RSVPs.</b> A seating chart built on a guest list that’s still moving gets redone. Start a rough version early if you like, but lock it in once replies are in, usually two to three weeks before the wedding. With a <Link to="/free-wedding-rsvp">free wedding RSVP</Link>, every yes is already on the chart.</li>
           <li><b>Ask your venue about tables.</b> Find out the table shapes and sizes they have, how many each seats comfortably, and how the room is laid out. Add the same tables in the planner and set the seats for each.</li>
           <li><b>Place your own table first.</b> Decide between a head table (the two of you with your wedding party) and a sweetheart table (just the two of you). Everything else is arranged around it.</li>
           <li><b>Seat immediate family next.</b> Parents, grandparents and siblings usually go closest to your table, where they can see the speeches and the first dance.</li>

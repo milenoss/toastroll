@@ -16,7 +16,7 @@ export const setDuo = o => {
 };
 
 // The views. #more is the phones' menu, so on a wide screen it shows Home; anything unknown shows Home.
-export const VIEWS = ['home', 'day', 'seating', 'photos', 'voice', 'suppliers', 'budget', 'guest', 'claude', 'dj', 'more'];
+export const VIEWS = ['home', 'day', 'seating', 'photos', 'voice', 'suppliers', 'budget', 'invites', 'guest', 'claude', 'dj', 'more'];
 export const route = () => {
   const h = location.hash.slice(1);
   return VIEWS.includes(h) && (h !== 'more' || small()) ? h : 'home';

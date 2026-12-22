@@ -3,7 +3,7 @@
 // The scripts in this folder find these elements by id and class, so renaming one means changing it there too.
 import { Foot, Cookies } from '../home/Page';
 
-const MENU: ([id: string, label: string] | null)[] = [['home', 'Home'], ['day', 'Day plan'], ['seating', 'Seating'], ['photos', 'Photos'], ['voice', 'Voice notes'], null, ['suppliers', 'Suppliers'], ['budget', 'Budget'], ['guest', 'Guest page'], ['claude', 'Claude']];
+const MENU: ([id: string, label: string] | null)[] = [['home', 'Home'], ['day', 'Day plan'], ['seating', 'Seating'], ['photos', 'Photos'], ['voice', 'Voice notes'], null, ['suppliers', 'Suppliers'], ['budget', 'Budget'], ['invites', 'Invitations'], ['guest', 'Guest page'], ['claude', 'Claude']];
 
 const Sections = () => (
   <>
@@ -23,6 +23,7 @@ const Sections = () => (
     <section id="voice"><h2>Voice notes</h2><p>Messages guests leave for the couple, up to a minute long, kept with the photos. You can play them and record a test note that stays in your browser.</p></section>
     <section id="suppliers"><h2>Suppliers</h2><p>Each supplier gets one private link with only their part of the day, in their own language. Times follow the plan when it runs late. <a href="#dj">See Luca’s page</a>.</p></section>
     <section id="budget"><h2>Budget</h2><p>What each cost was agreed at, what is paid and what is left, with payment dates.</p></section>
+    <section id="invites"><h2>Invitations</h2><p>Each household gets its own link, by email or message. Guests answer yes or no and add any food needs. Every yes goes onto the seating plan.</p></section>
     <section id="guest"><h2>Guest page</h2><p>One QR code for the invitation and the tables. Choose what guests see: the schedule, the venue, what to wear, where to stay.</p></section>
     <section id="claude"><h2>Claude</h2><p>Ask for a change in your own words and watch the sample wedding change. The real thing runs in your own Claude app. <a href="/plan-your-wedding-with-ai">How to connect Claude</a>.</p></section>
     <section id="dj">
