@@ -50,7 +50,7 @@ html.dn body { background: none; color: #fff; font-size: 15px; line-height: 1.5;
 /* ---------- the scene behind everything ---------- */
 /* Pages other than the dashboard: the night sky, and the page on one light sheet. */
 html.dn body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#0a0e2c8c, #0a0e2ce0 70%), url(/home/bg-night.webp) center/cover; }
-.dn main:not(.dn-sky ~ main) { background: var(--vellum); color: var(--ink); border-radius: 28px; width: calc(100% - 2 * clamp(8px, 2vw, 24px)); max-width: 1240px; margin: 4px auto 32px; overflow-wrap: anywhere; }
+.dn main:not(.dn-sky ~ main) { --sage: var(--lichen); --moss: var(--lichen); background: var(--vellum); color: var(--ink); border-radius: 28px; width: calc(100% - 2 * clamp(8px, 2vw, 24px)); max-width: 1240px; margin: 4px auto 32px; overflow-wrap: anywhere; }
 .dn .nav-links .ln { color: #fff; }
 .dn .nav-links .btn:not(.ghost) { background: #fff; color: var(--night); border-color: #fff; }
 .dn .consent { color: var(--ink); border: 0; border-radius: 20px 20px 0 0; }
@@ -69,7 +69,7 @@ html.dn body::before { content: ""; position: fixed; inset: 0; z-index: -1; back
 .dn .dn-head { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .dn .dn-head h1:not(.h-lg) { margin: 0; font: 500 16px/1.3 var(--mono); color: #dfe1f5; }
 .dn [role="note"] { color: inherit; }
-.dn .screen > .note, .dn .screen > .note .link { color: #dfe1f5; }
+.dn .dn-sky ~ main .screen > .note, .dn .dn-sky ~ main .screen > .note .link { color: #dfe1f5; }
 .dn .toast { border-radius: 16px; }
 .dn .msheet { border-radius: 24px 24px 0 0; border: 0; }
 .dn .link.home-go { margin: auto 0 0; }
@@ -525,3 +525,12 @@ html.dn body::before { content: ""; position: fixed; inset: 0; z-index: -1; back
 .dn .iv-diet { margin: 0; padding-left: 18px; }
 .dn .iv-reply { display: grid; gap: 6px; } .dn .iv-reply blockquote { margin: 4px 0; padding-left: 12px; border-left: 3px solid #e7e8f0; }
 .dn .iv .seg button[aria-pressed="true"], .dn .msheet .seg button[aria-pressed="true"] { color: #fff; }
+
+/* ---------- supplier page and venue slideshow ---------- */
+html.dn main.sup { padding: clamp(18px, 4vw, 32px); max-width: 560px; margin-top: 16px; }
+.dn .show-side { background: var(--ink); color: #fff; }
+.dn .show-side :is(.date, .how) { color: #c3c6e4; }
+.dn .show-side .qr { background: #fff; border-radius: 24px; padding: clamp(8px, 1.2vw, 20px); box-sizing: border-box; }
+.dn .show-side .foot { border-top-color: #ffffff26; }
+.dn .show-side .tr-wordmark { color: #fff; }
+.dn .show-full { border-radius: 99px; background: #fff; color: var(--ink); border: 0; }

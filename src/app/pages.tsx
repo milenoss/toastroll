@@ -1090,7 +1090,7 @@ export const PAGES: Record<string, PageDef> = {
         </ol>
         <h2>The top table: who sits where</h2>
         <p>The traditional British top table is a single long table facing the room, with everyone on one side so guests can see them during the speeches. Read from the left as guests look at it, the classic order is:</p>
-        <p className="nw">Chief bridesmaid · Groom’s father · Bride’s mother · Groom · Bride · Bride’s father · Groom’s mother · Best man</p>
+        <p>Chief bridesmaid · Groom’s father · Bride’s mother · Groom · Bride · Bride’s father · Groom’s mother · Best man</p>
         <p>Plenty of couples change it, and there’s no rule you have to follow:</p>
         <ul>
           <li><b>Divorced or remarried parents:</b> give each parent and their partner a family table near the front instead of squeezing everyone on to the top table.</li>
@@ -1829,7 +1829,7 @@ export const PAGES: Record<string, PageDef> = {
           <li><b>Cursor:</b> add <code>{'{ "url": "<link>" }'}</code> under <code>mcpServers</code> in <code>mcp.json</code>.</li>
           <li><b>Then try it:</b> start a new chat and ask <b>“Using Toast Roll, what’s on our wedding day plan?”</b> Saying “Toast Roll” tells the assistant to read your wedding instead of guessing. Once it has answered from your plan, you can drop it. If it says it can’t see your wedding, check the connector is switched on in the chat’s tools menu.</li>
         </ol>
-        <p>Any assistant that speaks the Model Context Protocol works the same way. If yours needs streaming rather than plain requests, tell us at hello@toastroll.com.</p>
+        <p>Any assistant that speaks the Model Context Protocol works the same way. Every tool it can use is listed on the <Link to="/ai-connector">AI connector page</Link>. If yours needs streaming rather than plain requests, tell us at hello@toastroll.com.</p>
 
         <h2>What it can and can’t do</h2>
         <ul>
