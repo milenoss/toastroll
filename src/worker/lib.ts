@@ -11,6 +11,7 @@ export interface Env {
   R2_ACCESS_KEY_ID: string; R2_SECRET_ACCESS_KEY: string;
   STRIPE_SECRET_KEY: string; STRIPE_WEBHOOK_SECRET: string;
   RESEND_API_KEY?: string; TURNSTILE_SECRET: string; OPERATOR_EMAIL: string;
+  RESEND_WEBHOOK_SECRET?: string; // bounces and complaints on invitation emails (invites.ts); absent = the webhook refuses everything
   ANTHROPIC_API_KEY?: string; // call-times agent (draft.ts); absent = the button is hidden
   ANTHROPIC_MODEL?: string; // call-times agent model id; absent = draft.ts MODEL
   STRIPE_PRICE_PLANNER?: string; STRIPE_PRICE_VENUE?: string; // monthly business plans; absent = checkout answers 503
@@ -34,6 +35,7 @@ export type Event = {
   call_draft_json: string | null; call_draft_at: number | null;
   jev_on?: number; jev_on_at?: number | null; hub_json?: string | null; hub_published_at?: number | null; cast_json?: string | null;
   org_id?: string | null; is_template?: number; org_album?: number; admin_seen_at?: number | null;
+  invite_json?: string | null; email_verified_at?: number | null; invite_paused_at?: number | null;
 };
 
 export const DAY = 86400;
@@ -209,7 +211,8 @@ ${text.split(/\n{2,}/).map(para).join('\n')}
 </table></td></tr></table></body></html>`;
 }
 
-export async function sendEmail(env: Env, to: string, subject: string, text: string, cta?: { url: string; label: string }, replyTo?: string | null): Promise<boolean> {
+// extra: Resend fields such as headers (List-Unsubscribe) and tags (invites.ts finds the invitation from a bounce)
+export async function sendEmail(env: Env, to: string, subject: string, text: string, cta?: { url: string; label: string }, replyTo?: string | null, extra?: { headers?: Record<string, string>; tags?: { name: string; value: string }[] }): Promise<boolean> {
   const body = `${text}\n\nQuestions? ${env.SUPPORT_EMAIL}\n${cta?.url ?? env.APP_URL + '/admin'}`;
   if (!env.RESEND_API_KEY) {
     // a live site with the key missing: never log the body (admin codes, sign-in and supplier links), and say it wasn't sent
@@ -219,7 +222,7 @@ export async function sendEmail(env: Env, to: string, subject: string, text: str
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM, to, reply_to: replyTo || env.SUPPORT_EMAIL, subject, text: body, html: emailHtml(env, subject, text, cta) }),
+      body: JSON.stringify({ from: env.MAIL_FROM, to, reply_to: replyTo || env.SUPPORT_EMAIL, subject, text: body, html: emailHtml(env, subject, text, cta), ...extra }),
     });
     if (!r.ok) console.log(JSON.stringify({ email_failed: r.status, subject }));
     return r.ok;

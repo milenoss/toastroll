@@ -14,6 +14,7 @@ import { isCast, type Cast } from '../shared/cast';
 import { registerBudget, receiptUpload } from './budgetapi';
 import { registerDraft } from './draft';
 import { createCheckout, retrieveSession, unlock, webhook } from './stripe';
+import { registerInvites, resendWebhook, stopEmails } from './invites';
 import { registerOrg, logoUpload, memberAuth, memberLookup, orgOpen, brandOf, brandFrom, type Org } from './org';
 
 // ev: the event already authenticated by an internal caller (mcp.ts); never derived from the request
@@ -27,6 +28,10 @@ const on = (method: string, path: string, h: Handler) =>
 export async function handleApi(req: Request, env: Env, ev?: Event, waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
   const url = new URL(req.url);
   if (url.pathname === '/api/stripe/webhook' && req.method === 'POST') return webhook(req, env);
+  if (url.pathname === '/api/resend/webhook' && req.method === 'POST') return resendWebhook(req, env);
+  // one-click unsubscribe posts a form, not JSON
+  const stop = req.method === 'POST' && /^\/api\/i\/([^/]+)\/stop$/.exec(url.pathname);
+  if (stop) return stopEmails({ req, env, body: {}, params: [decodeURIComponent(stop[1])] });
   // raw file body: routed before the JSON loop (its 300k text limit)
   const rc = req.method === 'POST' && /^\/api\/event\/budget\/lines\/([^/]+)\/receipts$/.exec(url.pathname);
   if (rc) return receiptUpload(req, env, decodeURIComponent(rc[1]));
@@ -235,7 +240,7 @@ on('PATCH', '/api/event/email', async c => {
   if (!validEmail(email)) fail(400, 'email', 'Enter an email we can send your code to.');
   await hourly(c.env, 'email-change:' + ev.id, 3);
   const code = norm((c.req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
-  await c.env.DB.prepare('UPDATE events SET prev_email=email, email=?, email_changed_at=? WHERE id=?').bind(email, now(), ev.id).run();
+  await c.env.DB.prepare('UPDATE events SET prev_email=email, email=?1, email_changed_at=?2, email_verified_at=CASE WHEN lower(email)=lower(?1) THEN email_verified_at END WHERE id=?3').bind(email, now(), ev.id).run();
   const sent = await sendEmail(c.env, email, 'Your Toast Roll admin code', `Your admin code for ${ev.names} is:\n\n${fmtAdmin(code)}`);
   if (ev.email.toLowerCase() !== email.toLowerCase())
     await sendEmail(c.env, ev.email, 'Your Toast Roll email was changed', `The email for ${ev.names} was changed to ${email.replace(/^(.).*@/, '$1•••@')}.\n\nNot you? Use "Forgot your code?" with this address within 30 days to take your event back.`);
@@ -675,3 +680,4 @@ registerDay(on);
 registerDraft(on); // after registerDay: it reuses dayapi's helpers and must not be imported by it
 registerBudget(on);
 registerOrg(on);
+registerInvites(on);

@@ -7,7 +7,7 @@
   "preview_urls": false,
   "routes": [{ "pattern": "toastroll.com", "custom_domain": true }, { "pattern": "www.toastroll.com", "custom_domain": true }],
   "compatibility_date": "2026-09-30",
-  "assets": { "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/e/*", "/s/*", "/show/*", "/mcp", "/mcp/*", "/oauth/*", "/.well-known/oauth-*"] },
+  "assets": { "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/e/*", "/i/*", "/s/*", "/show/*", "/mcp", "/mcp/*", "/oauth/*", "/.well-known/oauth-*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "toastroll", "database_id": "REPLACE_ME", "migrations_dir": "migrations" }],
   "ratelimits": [
     { "name": "RL_FAIL", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },

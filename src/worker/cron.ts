@@ -2,6 +2,7 @@ import { type Env, type Event, DAY, r2, r2List, sendEmail, operator } from './li
 import { adopt } from './api';
 import { judgePhoto } from './jev';
 import { fetchRates } from './budgetapi';
+import { purgeInvites } from './invites';
 import { fmtMoney } from '../app/money';
 
 // shortcut: sized for Workers Paid's per-run subrequest cap (10,000; D1 and R2 calls count): 3,000 storage DELETEs, 300 orphans (a few calls each),
@@ -36,7 +37,9 @@ const scrub = (db: D1Database, ids: string, key: string | number, t: number) => 
   db.prepare(`DELETE FROM budget_lines WHERE event_id IN (${ids})`).bind(key),
   db.prepare(`DELETE FROM reminders WHERE event_id IN (${ids})`).bind(key),
   db.prepare(`DELETE FROM weather WHERE event_id IN (${ids})`).bind(key),
-  db.prepare(`UPDATE events SET home_cur=NULL, deleted_at=?2, email=NULL, prev_email=NULL, names=NULL, seating_json=NULL, poses_json=NULL, src=NULL, venue=NULL, coord_name=NULL, coord_phone=NULL, lat=NULL, lon=NULL, undo_json=NULL, call_draft_json=NULL, call_draft_at=NULL, hub_json=NULL, hub_published_at=NULL, mood_link=NULL, cast_json=NULL WHERE id IN (${ids})`).bind(key, t),
+  db.prepare(`DELETE FROM invites WHERE event_id IN (${ids})`).bind(key),
+  db.prepare(`DELETE FROM invite_optouts WHERE event_id IN (${ids})`).bind(key),
+  db.prepare(`UPDATE events SET home_cur=NULL, deleted_at=?2, email=NULL, prev_email=NULL, names=NULL, seating_json=NULL, poses_json=NULL, src=NULL, venue=NULL, coord_name=NULL, coord_phone=NULL, lat=NULL, lon=NULL, undo_json=NULL, call_draft_json=NULL, call_draft_at=NULL, hub_json=NULL, hub_published_at=NULL, mood_link=NULL, cast_json=NULL, invite_json=NULL WHERE id IN (${ids})`).bind(key, t),
 ];
 // never paid, nothing uploaded, a year past creation and wedding; bounded per run
 const STALE = `SELECT id FROM events WHERE is_template = 0 AND paid_at IS NULL AND deleted_at IS NULL AND MAX(created_at, unixepoch(date)) < ?1 - 365 * 86400
@@ -74,6 +77,7 @@ export async function runCron(env: Env, maxKeys = MAX_KEYS_PER_RUN) {
   }
 
   await fetchRates(env); // daily exchange rates; null on failure, never aborts
+  await step('invites purge', () => purgeInvites(env)); // guests' emails and written answers, 90 days after the wedding
 
   // 1. reminders, keyed to the download deadline (expires_at + 30 d)
   await step('reminders', async () => { for (const [kind, days] of [['r30', 30], ['r7', 7], ['r3', 3]] as const) {

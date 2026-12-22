@@ -16,7 +16,8 @@ export default {
       bare = path === '/mcp', oauth = path.startsWith('/oauth/') || path.startsWith('/.well-known/oauth-');
     // /e/<code> guest pages: the SPA shell, kept out of search results (they carry couples' names)
     if (!path.startsWith('/api/') && !mcp && !bare && !oauth) {
-      const page = await env.ASSETS.fetch(new URL('/e', req.url));
+      // /i/<token>: the invitation page (invite.html, src/invite), its own document like the homepage
+      const page = await env.ASSETS.fetch(new URL(path.startsWith('/i/') ? '/invite' : '/e', req.url));
       const out = new Response(page.body, page);
       out.headers.set('x-robots-tag', 'noindex');
       for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v); // /s/<token> must not leak via Referer
@@ -31,7 +32,7 @@ export default {
     } catch (e) {
       if (e instanceof HttpError) res = json({ error: e.code, message: e.message }, e.status);
       else {
-        console.log(JSON.stringify({ error: String(e).slice(0, 200), path: mcp ? '/mcp/*' : bare ? '/mcp*' : oauth ? '/oauth/*' : path })); // the link is a secret
+        console.log(JSON.stringify({ error: String(e).slice(0, 200), path: mcp ? '/mcp/*' : bare ? '/mcp*' : oauth ? '/oauth/*' : path.replace(/^\/api\/(i|s)\/[^/]+/, '/api/$1/*') })); // the link is a secret
         res = json({ error: 'server', message: 'Something went wrong on our side. Try again in a moment.' }, 500);
       }
     }
