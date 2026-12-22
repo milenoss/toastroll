@@ -8,11 +8,13 @@ const list = a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and
 const stillQ = matchMedia('(prefers-reduced-motion: reduce)'), still = () => stillQ.matches;
 const day = (iso, o) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 const token = decodeURIComponent(location.pathname.split('/')[2] || ''), api = '/api/i/' + encodeURIComponent(token);
+// the couple's preview: their admin code, as the supplier page's preview sends it, so nothing is counted or saved
+const code = new URLSearchParams(location.search).has('preview') ? (() => { try { return localStorage.getItem('toastroll.admin') || ''; } catch { return ''; } })() : '';
 const root = document.documentElement;
 
 async function call(method, path = '', body) {
   let r;
-  try { r = await fetch(api + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) }); }
+  try { r = await fetch(api + path, { method, headers: { ...(body && { 'content-type': 'application/json' }), ...(code && { authorization: 'Bearer ' + code }) }, body: body && JSON.stringify(body) }); }
   catch { throw Object.assign(new Error('Couldn’t reach Toast Roll. Check your connection and try again.'), { code: 'offline' }); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.message || 'Something went wrong. Try again.'), { code: j.error, status: r.status });
