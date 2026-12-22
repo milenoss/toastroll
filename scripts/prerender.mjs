@@ -72,7 +72,7 @@ rmSync(`${OUT}/dash.html`); // or /dash would be a second copy of the sample
 
 const noindex = '<meta name="robots" content="noindex" />\n  ';
 write('404.html', shell({ title: 'Page not found · Toast Roll', description: HOME.description }, noindex).replace('<div id="root"></div>', `<div id="root">${render('/404')}</div>`));
-for (const r of ['new', 'admin', 'admin/recover', 'e', 'pro', 'pro/recover']) write(`${r}.html`, shell(HOME, noindex));
+for (const r of ['new', 'admin', 'admin/recover', 'admin/confirm', 'e', 'pro', 'pro/recover']) write(`${r}.html`, shell(HOME, noindex));
 
 // lastmod = last commit touching the page's source, so it only moves when content does (commit before deploying).
 const lastmod = file => { try { return execSync(`git log -1 --format=%cs -- ${file}`).toString().trim() || today(); } catch { return today(); } };

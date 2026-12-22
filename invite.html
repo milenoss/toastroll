@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="only light"><meta name="darkreader-lock"><meta name="robots" content="noindex">
+<title>You’re invited</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<script type="module" src="/src/invite/main.js"></script>
+</head>
+<body class="guest">
+<a class="skip" href="#reply">Skip to the reply</a>
+<div class="stage" aria-hidden="true">
+  <picture class="bg day"><source media="(max-aspect-ratio: 4/5)" srcset="/home/bg-day-s.webp"><img src="/home/bg-day.webp" alt=""></picture>
+  <picture class="bg night"><source media="(max-aspect-ratio: 4/5)" srcset="/home/bg-night-s.webp"><img src="/home/bg-night.webp" alt=""></picture>
+  <div class="veil"></div>
+  <div class="big"></div>
+  <canvas id="gl"></canvas>
+  <div class="fg"><picture class="fday"><source media="(max-aspect-ratio: 4/5)" srcset="/home/fg-day-s.webp"><img src="/home/fg-day.webp" alt=""></picture><picture class="fnight"><source media="(max-aspect-ratio: 4/5)" srcset="/home/fg-night-s.webp"><img src="/home/fg-night.webp" alt=""></picture><div class="tags"></div></div>
+</div>
+<header class="bar"><span class="from"></span><a class="btn" id="now" href="#reply">Reply now</a></header>
+<main>
+  <div class="caps">
+    <section class="cap" data-in="-1" data-out=".75"><h1 id="hello">Your invitation</h1><p>Scroll to open it.</p></section>
+    <section class="cap sr" id="card"></section>
+    <section class="cap" data-in="3.35" data-out="4.35"><p class="lead" id="msg"></p></section>
+    <section class="cap" id="vows" data-in="4.5" data-out="5.45"></section>
+    <section class="cap" data-in="5.75" data-out="7.0"><h2 id="chair"></h2><p>Dinner comes after the ceremony.</p></section>
+    <section class="cap" data-in="7.25" data-out="8.2"><h2>Then we dance.</h2><p>Bring shoes you can dance in.</p></section>
+  </div>
+  <div class="track"></div>
+  <section id="reply" tabindex="-1" aria-label="Your reply"><form class="sheet" novalidate></form></section>
+</main>
+<div class="rail"><input type="range" min="0" max="1000" value="0" aria-label="Move through the invitation"></div>
+</body>
+</html>

@@ -24,6 +24,6 @@ const homeInDev = (): Plugin => ({
 
 export default defineConfig({
   plugins: [homeInDev(), react(), cloudflare()],
-  // Three documents: the app, the homepage (src/home) and the sample dashboard (src/dash). Top-level rollupOptions would reach the Worker build too.
-  environments: { client: { build: { rollupOptions: { input: ['index.html', 'home.html', 'dash.html'] } } } },
+  // Four documents: the app, the homepage (src/home), the sample dashboard (src/dash) and the invitation (src/invite). Top-level rollupOptions would reach the Worker build too.
+  environments: { client: { build: { rollupOptions: { input: ['index.html', 'home.html', 'dash.html', 'invite.html'] } } } },
 });
