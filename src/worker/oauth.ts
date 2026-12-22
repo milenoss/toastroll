@@ -1,4 +1,4 @@
-import { type Env, type Event, DAY, HttpError, genCode, hmacHex, hourly, now, randId, safeEqual, sha256 } from './lib';
+import { type Env, type Event, DAY, HttpError, genCode, hmacHex, hourly, now, randId, readText, safeEqual, sha256 } from './lib';
 
 export const ISSUER = 'https://toastroll.com', RESOURCE = ISSUER + '/mcp';
 export const RESOURCE_METADATA_URL = ISSUER + '/.well-known/oauth-protected-resource/mcp';
@@ -184,7 +184,9 @@ async function authClient(req: Request, env: Env, f: URLSearchParams, ctx: Ctx):
 async function readForm(req: Request): Promise<URLSearchParams | Response> {
   if (req.method !== 'POST') return oauthError('invalid_request', 'Use POST.', 405);
   if (!/^application\/x-www-form-urlencoded\s*(;|$)/i.test(req.headers.get('content-type') ?? '')) return oauthError('invalid_request', 'Send the body as application/x-www-form-urlencoded.');
-  const f = new URLSearchParams(await req.text());
+  let text: string;
+  try { text = await readText(req, 16_384); } catch { return oauthError('invalid_request', 'That request is too large.', 413); }
+  const f = new URLSearchParams(text);
   for (const k of new Set(f.keys())) if (f.getAll(k).length > 1) return oauthError('invalid_request', k + ' was sent more than once.');
   return f;
 }
@@ -207,6 +209,12 @@ type Grant = { id: string; scope: Scope; expires_at: number; revoked_at: number 
 const liveFor = (g: Grant | null, clientId: string): g is Grant => !!g && g.revoked_at == null && g.expires_at > now() && g.client_id === clientId;
 const getGrant = (env: Env, id: string | undefined) => env.DB.prepare('SELECT id, scope, expires_at, revoked_at, client_id FROM oauth_grants WHERE id=?').bind(id ?? '').first<Grant>();
 
+// claim() spends a code or refresh token before the new tokens are written. If that write fails (a database hiccup),
+// the token is released again, so the client's retry works instead of being taken for a replay that revokes the grant.
+async function unclaimOnError(env: Env, hash: string, go: () => Promise<Response>) {
+  try { return await go(); }
+  catch (e) { await env.DB.prepare('UPDATE oauth_tokens SET used_at=NULL WHERE hash=? AND rotated_at IS NULL AND child IS NULL').bind(hash).run().catch(() => {}); throw e; }
+}
 async function exchangeCode(env: Env, f: URLSearchParams, client: Client): Promise<Response> {
   const code = one(f, 'code'), redirectUri = one(f, 'redirect_uri'), verifier = one(f, 'code_verifier'), resource = one(f, 'resource');
   if (!code || !redirectUri || !verifier) return oauthError('invalid_request', 'code, redirect_uri and code_verifier are required.');
@@ -225,7 +233,7 @@ async function exchangeCode(env: Env, f: URLSearchParams, client: Client): Promi
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   if (!x.code_challenge || !safeEqual(challenge, x.code_challenge)) return grantErr();
-  return issue(env, grant.id, client.id, grant.scope);
+  return unclaimOnError(env, hash, () => issue(env, grant.id, client.id, grant.scope));
 }
 
 async function refreshToken(env: Env, f: URLSearchParams, client: Client): Promise<Response> {
@@ -262,7 +270,7 @@ async function refreshToken(env: Env, f: URLSearchParams, client: Client): Promi
   if (!(await claim(env, hash, 'refresh'))) { const again = await tok(); return again?.used_at != null ? reused(again) : grantErr(); }
   const extra = [env.DB.prepare('UPDATE oauth_tokens SET rotated_at=? WHERE hash=?').bind(now(), hash)];
   if (scope !== grant.scope) extra.push(env.DB.prepare('UPDATE oauth_grants SET scope=? WHERE id=?').bind(scope, grant.id)); // the grant's scope is what /mcp reads
-  return issue(env, grant.id, client.id, scope, extra, hash);
+  return unclaimOnError(env, hash, () => issue(env, grant.id, client.id, scope, extra, hash));
 }
 
 async function tokenEndpoint(req: Request, env: Env, ctx: Ctx): Promise<Response> {

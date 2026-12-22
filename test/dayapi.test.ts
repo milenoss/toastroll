@@ -472,6 +472,30 @@ describe('day plan admin api', () => {
       if (ok.length === 2) await sh(ids[1], -mins[0]);
       expect(await at('Photos')).toBe(before);
     });
+    it('an edit landing between a shift\'s read and its write is kept, and the shift moves nothing', async () => {
+      const at = async (t: string) => (await starts()).find((m: any) => m[0] === t)[1];
+      const cake = await at('Cake'), photos = await at('Photos'), real = env.DB;
+      let hit = false; // the shift's own batch: the version check plus one statement per moved item (Photos, Cake, Dance)
+      env.DB = { prepare: (q: string) => real.prepare(q), batch: async (st: any[]) => {
+        if (st.length === 4 && !hit) { hit = true; await real.prepare("UPDATE moments SET start_min=start_min+7 WHERE title='Cake'").run(); }
+        return real.batch(st);
+      } } as any;
+      const r = await sh(ids[1], 10).finally(() => { env.DB = real; });
+      expect(hit).toBe(true);
+      expect([r.status, r.j.error]).toEqual([409, 'plan_changed']);
+      expect([await at('Photos'), await at('Cake')]).toEqual([photos, cake + 7]);
+      await env.DB.prepare("UPDATE moments SET start_min=start_min-7 WHERE title='Cake'").run();
+    });
+    it('a retried shift (same tap id after a timeout) is refused, never applied twice', async () => {
+      const at = async (t: string) => (await starts()).find((m: any) => m[0] === t)[1], photos = await at('Photos');
+      const go = () => call(C, 'POST', '/event/day/shift', { moment_id: ids[1], mins: 15, req: 'tap-1' });
+      expect((await go()).status).toBe(200);
+      const again = await go();
+      expect([again.status, again.j.error]).toEqual([409, 'already_shifted']);
+      expect(await at('Photos')).toBe(photos + 15);
+      expect((await call(C, 'POST', '/event/day/undo', {})).status).toBe(200);
+      expect(await at('Photos')).toBe(photos);
+    });
     it('shift notifies only shared suppliers on moved moments', async () => {
       const spy = vi.spyOn(console, 'log');
       const r = await sh(ids[1], 5);

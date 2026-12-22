@@ -59,6 +59,34 @@ describe('cron deletion', () => {
     expect(await one("SELECT 1 FROM photos WHERE event_id='d1'")).toBeNull();
   });
 
+  it('a delete request waits while a payment dispute is open', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await add('dz', { paid_at: 1, expires_at: now() + 400 * DAY, delete_requested_at: now() - 8 * DAY, frozen_at: now() - DAY });
+    fakeBucket();
+    await runCron(env);
+    expect((await one("SELECT deleting_at FROM events WHERE id='dz'")).deleting_at).toBeNull();
+  });
+  it('files whose lock has passed still go when a big deletion uses the budget', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await add('dq', { paid_at: 1, expires_at: 1, deleting_at: now() - 4 * DAY });
+    for (let i = 0; i < 5; i++) bucket.add(keyAt('dq', 60 + i));
+    const ripe = keyAt('zz', 90); bucket.add(ripe);
+    await env.DB.prepare('INSERT INTO pending_deletes (r2_key, not_before) VALUES (?, ?)').bind(ripe, now() - DAY).run();
+    fakeBucket();
+    await runCron(env, 3);
+    expect(deleted).toContain(ripe);
+    expect(await one('SELECT 1 FROM pending_deletes WHERE r2_key=?', ripe)).toBeNull();
+    await runCron(env, 3); await runCron(env, 3); // let dq finish for the tests below
+  });
+  it('photos of a wedding on its way out are never sent to Jev', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await add('dj', { paid_at: 1, expires_at: now() + 400 * DAY, plan: 'full', jev_on: 1, jev_on_at: 1, delete_requested_at: now() - DAY });
+    await env.DB.prepare("INSERT INTO photos (id, event_id, r2_key, thumb_key, content_type, size, created_at, jev_v) VALUES ('pj', 'dj', 'k', 'events/dj/t.jpg', 'image/jpeg', 1, ?, 0)").bind(now() - 60).run();
+    const f = fakeBucket();
+    await runCron({ ...env, TYPESAFE_API_KEY: 'x' } as Env);
+    expect(f.mock.calls.some(([u]: any[]) => String(u instanceof Request ? u.url : u).includes('typesafe'))).toBe(false);
+    expect(f.mock.calls.some(([u]: any[]) => String(u instanceof Request ? u.url : u).includes('events/dj/t.jpg'))).toBe(false);
+  });
   it('running out of budget mid-folder keeps the rows; a later run finishes', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     await add('d2', { paid_at: 1, expires_at: 1, deleting_at: now() - 4 * DAY });

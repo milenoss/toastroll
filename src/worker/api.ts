@@ -1,7 +1,7 @@
 import {
   type Env, type Event, DAY, now, genCode, norm, fmtAdmin, randId, photoId, hmacHex, sha256, safeEqual,
   stateOf, validDate, expiryFor, fileType, MAX_AUDIO, MAX_IMAGE, MAX_VIDEO, MAX_THUMB, QUOTA,
-  cleanName, cleanPoses, presign, r2, mediaUrl, json, fail, ipKey, hourly, sendEmail, operator, turnstileOk, ALPHA, HttpError, hourlyFull,
+  cleanName, cleanPoses, presign, r2, mediaUrl, json, fail, ipKey, hourly, readText, bearer, sendEmail, operator, turnstileOk, ALPHA, HttpError, hourlyFull,
 } from './lib';
 import { revokeStmt, checkAuthorize, getClient, back, parseScope, grantAndCode } from './oauth';
 import { registerDay, tzOk, coords, moodUpload, block, isCouple } from './dayapi';
@@ -42,8 +42,7 @@ export async function handleApi(req: Request, env: Env, ev?: Event, waitUntil?: 
     if (!match || m !== req.method) continue;
     let body: any = {};
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      const text = await req.text();
-      if (text.length > 300_000) fail(413, 'too_large', 'That request is too large.');
+      const text = await readText(req); // 413 past 300 KB, without reading the rest
       try { body = text ? JSON.parse(text) : {}; if (!body || typeof body !== 'object') body = {}; } catch { fail(400, 'bad_json', 'Something went wrong. Reload and try again.'); }
     }
     return h({ req, env, body, params: match.slice(1).map(decodeURIComponent), ev, waitUntil });
@@ -58,7 +57,7 @@ export async function failedCode(c: Ctx) {
 }
 export async function admin(c: Ctx): Promise<Event> {
   if (c.ev) return c.ev; // pre-resolved by mcp.ts, which has checked the link and that the event is not deleted (this skips that check)
-  const code = norm((c.req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
+  const code = bearer(c.req);
   const ev = code.length === 12
     ? await c.env.DB.prepare('SELECT * FROM events WHERE admin_code_hash=?').bind(await hmacHex(c.env.PEPPER, code)).first<Event>()
     : null;
@@ -239,7 +238,7 @@ on('PATCH', '/api/event/email', async c => {
   const ev = await admin(c), email = String(c.body.email || '').trim();
   if (!validEmail(email)) fail(400, 'email', 'Enter an email we can send your code to.');
   await hourly(c.env, 'email-change:' + ev.id, 3);
-  const code = norm((c.req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
+  const code = bearer(c.req);
   await c.env.DB.prepare('UPDATE events SET prev_email=email, email=?1, email_changed_at=?2, email_verified_at=CASE WHEN lower(email)=lower(?1) THEN email_verified_at END WHERE id=?3').bind(email, now(), ev.id).run();
   const sent = await sendEmail(c.env, email, 'Your Toast Roll admin code', `Your admin code for ${ev.names} is:\n\n${fmtAdmin(code)}`);
   if (ev.email.toLowerCase() !== email.toLowerCase())
@@ -365,7 +364,8 @@ on('GET', '/api/event/replay/:key', async c => {
     const name = `${p.uploader_name || 'guest'}-${p.id.slice(-6)}.${p.r2_key.split('.').pop()}`;
     return { id: p.id, kind: kindOf(p.content_type), uploader_name: p.uploader_name, taken_at: p.taken_at, src: r.at.get(p.id)!.src,
       by: p.uploader_name, type: p.content_type, size: p.size, created_at: p.created_at, hidden: false, name,
-      url: await mediaUrl(c.env, p.r2_key, p.content_type, name), thumb: p.thumb_key ? await mediaUrl(c.env, p.thumb_key, 'image/jpeg', name.replace(/\.\w+$/, '.jpg')) : null };
+      // c.ev: the AI connector, which never gets media links, so none are signed for it
+      url: c.ev ? null : await mediaUrl(c.env, p.r2_key, p.content_type, name), thumb: p.thumb_key && !c.ev ? await mediaUrl(c.env, p.thumb_key, 'image/jpeg', name.replace(/\.\w+$/, '.jpg')) : null };
   }));
   return json({ items, next: offset + 60 < all.length ? offset + 60 : null });
 });
@@ -388,14 +388,16 @@ on('PATCH', '/api/photos/:id', async c => {
   return json({ ok: true });
 });
 async function removePhoto(env: Env, eventId: string, id: string) {
-  const p = await env.DB.prepare('DELETE FROM photos WHERE id=? AND event_id=? RETURNING r2_key, thumb_key, created_at, size').bind(id, eventId).first<any>();
-  if (!p) return false;
-  const nb = p.created_at + 31 * DAY; // bucket lock: no delete before 30 days (backend §6.3)
-  await env.DB.batch([
-    ...[p.r2_key, p.thumb_key].filter(Boolean).map(k => env.DB.prepare('INSERT OR IGNORE INTO pending_deletes (r2_key, not_before) VALUES (?,?)').bind(k, nb)),
-    env.DB.prepare('UPDATE events SET bytes_reserved = MAX(0, bytes_reserved - ?) WHERE id=?').bind(p.size, eventId), // its space goes back to the album
+  // one batch (one transaction): the files are queued and the space given back together with the row going, or none of it happens
+  // bucket lock: no delete before 30 days (backend §6.3)
+  const ph = 'FROM photos WHERE id=?1 AND event_id=?2', D = env.DB;
+  const r = await D.batch([
+    D.prepare(`INSERT OR IGNORE INTO pending_deletes (r2_key, not_before) SELECT r2_key, created_at + 31 * 86400 ${ph}`).bind(id, eventId),
+    D.prepare(`INSERT OR IGNORE INTO pending_deletes (r2_key, not_before) SELECT thumb_key, created_at + 31 * 86400 ${ph} AND thumb_key IS NOT NULL`).bind(id, eventId),
+    D.prepare(`UPDATE events SET bytes_reserved = MAX(0, bytes_reserved - COALESCE((SELECT size ${ph}), 0)) WHERE id=?2`).bind(id, eventId),
+    D.prepare(`DELETE ${ph}`).bind(id, eventId),
   ]);
-  return true;
+  return r[3].meta.changes > 0;
 }
 // Replay backfill: the couple's browser read EXIF from photos uploaded before Replay; resolve and store, once per photo
 on('POST', '/api/event/replay/taken', async c => {
@@ -467,10 +469,13 @@ on('POST', '/api/e/:code/upload-url', async c => {
     // counted per address, not per wedding, so one phone can't lock the other guests out (shared venue wifi still gets 10,000 an hour);
     // what a crowd of addresses could store is bounded by the unconfirmed-bytes check below
     await hourly(c.env, 'uploads:' + ev.id + ':' + ipKey(c.req), 10_000);
+    // bytes one address may claim per half hour, so one phone (or a script with the guest code) can't fill the wedding's waiting room below
+    try { await hourly(c.env, 'ubytes:' + ev.id + ':' + ipKey(c.req), 10e9, 1800, size); }
+    catch (e) { if (e instanceof HttpError) fail(429, 'too_many', 'Too many uploads at once. Wait a while and try again.'); throw e; }
     // only a check: the space is counted when the file arrives (adopt), so sizes a phone merely claims never fill the album
     if (!await c.env.DB.prepare('SELECT 1 FROM events WHERE id=?2 AND bytes_reserved + ?1 <= ?3').bind(size, ev.id, QUOTA).first()) fail(413, 'quota_reached', 'This album is full. Ask the couple.');
-    // but claims never confirmed can't pile up past one album's worth in the 3 hours they stay valid (files sent and never finished)
-    const waiting = await c.env.DB.prepare('SELECT COALESCE(SUM(size), 0) n FROM pending_uploads WHERE created_at > ?1 AND event_id = ?2').bind(now() - 3 * 3600, ev.id).first<{ n: number }>();
+    // but claims never confirmed can't pile up past one album's worth in half an hour (files sent and never finished)
+    const waiting = await c.env.DB.prepare('SELECT COALESCE(SUM(size), 0) n FROM pending_uploads WHERE created_at > ?1 AND event_id = ?2').bind(now() - 1800, ev.id).first<{ n: number }>();
     if (waiting!.n + size > QUOTA) fail(429, 'too_many', 'Too many uploads at once. Wait a while and try again.');
     const id = photoId(); undo = randId(26);
     p = { id, r2_key: `events/${ev.id}/${id}.${ft!.ext}`, thumb_key: thumbSize ? `events/${ev.id}/${id}.thumb.jpg` : null, content_type: ft!.mime, size, created_at: now() };

@@ -101,16 +101,16 @@ export async function runCron(env: Env, maxKeys = MAX_KEYS_PER_RUN) {
     FROM payments p JOIN budget_lines l ON l.id = p.line_id JOIN events e ON e.id = p.event_id
     WHERE p.paid_at IS NULL AND e.is_template = 0 AND p.due BETWEEN date(?1, 'unixepoch', '-1 day') AND date(?1, 'unixepoch', '+8 days')
     AND e.deleting_at IS NULL AND e.deleted_at IS NULL AND e.delete_requested_at IS NULL AND e.blocked_at IS NULL AND e.email IS NOT NULL
-    ORDER BY e.id, p.due, p.rowid`).bind(t).all<any>()).results;
+    ORDER BY p.due, e.id, p.rowid`).bind(t).all<any>()).results;
   const byId = new Map(pays.map(p => [p.payment_id, p]));
   const groups = new Map<string, { p: any; kind: string }[]>();
   for (const { payment_id, kind } of reminderKinds(pays, t)) {
     const p = byId.get(payment_id)!;
     groups.set(p.event_id, [...(groups.get(p.event_id) ?? []), { p, kind }]);
   }
-  let payMails = 0;
+  let payMails = 0, waited = 0;
   for (const [eventId, items] of groups) {
-    if (payMails >= 50) break;
+    if (payMails >= 50) { waited++; continue; } // soonest due went first; the rest go tomorrow
     // insert first (OR IGNORE drops kinds already sent); RETURNING says which are new
     const ins = await db.batch(items.map(i => db.prepare('INSERT OR IGNORE INTO reminders VALUES (?,?,?) RETURNING kind').bind(eventId, i.kind, t)));
     const fresh = items.filter((_, n) => ins[n].results.length);
@@ -120,14 +120,14 @@ export async function runCron(env: Env, maxKeys = MAX_KEYS_PER_RUN) {
     if (!await sendEmail(env, fresh[0].p.email, 'Payment reminder', lines.join('\n')))
       await db.batch(fresh.map(i => db.prepare('DELETE FROM reminders WHERE event_id=? AND kind=?').bind(eventId, i.kind))); // retry next run
   }
-  log.push(`payment reminders: ${payMails}`);
+  log.push(`payment reminders: ${payMails}${waited ? `, ${waited} weddings left for the next run` : ''}`);
   });
 
   // 2+3. events entering deletion, behind a circuit breaker
   await step('entering deletion', async () => {
   // asked for by the couple: always done (never behind the breaker). A disputed album is kept while the dispute is open.
   const asked = (await db.prepare(`SELECT id FROM events WHERE is_template = 0 AND deleting_at IS NULL AND deleted_at IS NULL
-    AND delete_requested_at IS NOT NULL AND delete_requested_at < ?1 - 7 * 86400`).bind(t).all<{ id: string }>()).results;
+    AND delete_requested_at IS NOT NULL AND delete_requested_at < ?1 - 7 * 86400 AND frozen_at IS NULL`).bind(t).all<{ id: string }>()).results;
   // expired: at most the breaker's share a night, oldest first, so a busy wedding date slows deletion instead of stopping it
   const paid = (await db.prepare('SELECT COUNT(*) n FROM events WHERE paid_at IS NOT NULL AND is_template = 0 AND deleted_at IS NULL').first<{ n: number }>())!.n;
   const cap = Math.floor(Math.max(10, paid * 0.02));
@@ -154,8 +154,20 @@ export async function runCron(env: Env, maxKeys = MAX_KEYS_PER_RUN) {
   if (unpaid.length) log.push(`unpaid entering deletion: ${unpaid.map(e => e.id).join(', ')}`);
   });
 
-  // 4. deleting, only after a 3-day lag so a bad deploy can be reverted first
   let budget = maxKeys; // storage DELETE calls left this run
+  // 5. pending deletes whose lock has passed. Runs before 4 with up to a third of the budget, so whole-wedding deletions can't starve it
+  await step('pending deletes', async () => {
+  const ripe = (await db.prepare('SELECT r2_key FROM pending_deletes WHERE not_before <= ? LIMIT ?').bind(t, Math.ceil(maxKeys / 3)).all<{ r2_key: string }>()).results, gone: string[] = [];
+  try {
+    for (const { r2_key } of ripe) {
+      budget--;
+      const r = await r2(env, 'DELETE', r2_key);
+      if (r.ok || r.status === 404) gone.push(r2_key);
+    }
+  } finally { if (gone.length) await db.batch(gone.map(k => db.prepare('DELETE FROM pending_deletes WHERE r2_key=?').bind(k))); } // what did go is recorded even if a later call throws
+  });
+
+  // 4. deleting, only after a 3-day lag so a bad deploy can be reverted first
   await step('deleting', async () => {
   const deleting = (await db.prepare('SELECT id, names, email, paid_at FROM events WHERE is_template = 0 AND deleting_at IS NOT NULL AND deleting_at < ? AND deleted_at IS NULL').bind(t - 3 * DAY).all<any>()).results;
   for (const e of deleting) {
@@ -196,18 +208,6 @@ export async function runCron(env: Env, maxKeys = MAX_KEYS_PER_RUN) {
   }
   });
 
-  // 5. pending deletes whose lock has passed
-  await step('pending deletes', async () => {
-  const ripe = (await db.prepare('SELECT r2_key FROM pending_deletes WHERE not_before <= ? LIMIT ?').bind(t, Math.max(budget, 0)).all<{ r2_key: string }>()).results, gone: string[] = [];
-  try {
-    for (const { r2_key } of ripe) {
-      budget--;
-      const r = await r2(env, 'DELETE', r2_key);
-      if (r.ok || r.status === 404) gone.push(r2_key);
-    }
-  } finally { if (gone.length) await db.batch(gone.map(k => db.prepare('DELETE FROM pending_deletes WHERE r2_key=?').bind(k))); } // what did go is recorded even if a later call throws
-  });
-
   // 6. orphans: uploads never completed after a day
   let adopted = 0;
   await step('orphans', async () => {
@@ -222,7 +222,7 @@ export async function runCron(env: Env, maxKeys = MAX_KEYS_PER_RUN) {
   // 6b. Replay: photos Jev hasn't judged at the current version (a failed or timed-out call, an adopted orphan, or judged before v2), newest first, last 30 days.
   // Only photos uploaded after the switch was turned on: earlier guests were never told their photos go to TypeSafe.
   if (env.TYPESAFE_API_KEY) await step('jev', async () => {
-    const due = (await db.prepare(`SELECT p.id, p.event_id FROM photos p JOIN events e ON e.id = p.event_id WHERE e.is_template = 0 AND e.jev_on = 1 AND e.plan = 'full'
+    const due = (await db.prepare(`SELECT p.id, p.event_id FROM photos p JOIN events e ON e.id = p.event_id WHERE e.is_template = 0 AND e.jev_on = 1 AND e.plan = 'full' AND e.deleting_at IS NULL AND e.deleted_at IS NULL AND e.delete_requested_at IS NULL AND e.blocked_at IS NULL
       AND p.jev_v < 2 AND (p.jev_junk IS NULL OR p.jev_junk != -1) AND p.thumb_key IS NOT NULL AND p.content_type LIKE 'image/%' AND p.hidden_at IS NULL AND p.created_at > ?
       AND e.jev_on_at IS NOT NULL AND p.created_at >= e.jev_on_at ORDER BY p.created_at DESC LIMIT ?`).bind(t - 30 * DAY, JEV_PER_RUN).all<{ id: string; event_id: string }>()).results;
     const evs = new Map<string, Event | null>();

@@ -430,7 +430,7 @@ function RunningLate({ m, plan, close, done, extras = false }: { m: Moment; plan
   const ref = useRef<HTMLDivElement>(null);
   const [custom, setCustom] = useState('');
   const [locked, setLocked] = useState(plan !== 'full');
-  const [busy, run] = useBusy();
+  const [busy, run] = useBusy(), send = useShift();
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button')?.focus();
     const out = (e: MouseEvent) => { if (!ref.current?.parentElement?.contains(e.target as Node)) close(); };
@@ -438,7 +438,7 @@ function RunningLate({ m, plan, close, done, extras = false }: { m: Moment; plan
     return () => document.removeEventListener('mousedown', out);
   }, []);
   const shift = (mins: number) => run(async () => {
-    try { done(await api<Shift>('/event/day/shift', { body: { moment_id: m.id, mins }, admin: true }), mins); }
+    try { done(await send({ moment_id: m.id, mins }), mins); }
     catch (e) { if ((e as ApiError).status === 402) setLocked(true); else toast(errMsg(e)); }
   });
   const n = Number(custom), ok = Number.isInteger(n) && n !== 0 && n >= -120 && n <= 240;
@@ -494,12 +494,22 @@ function DayStage({ ms, picked, setPicked }: { ms: Moment[]; picked: string | nu
   );
 }
 
+// One id per shift attempt, kept after a timeout ("it may have saved"), so tapping again can't move the plan twice: the server refuses a repeat
+function useShift() {
+  const req = useRef('');
+  return (body: { moment_id: string; mins: number }) => {
+    req.current ||= crypto.randomUUID();
+    return api<Shift>('/event/day/shift', { body: { ...body, req: req.current }, admin: true })
+      .then(r => { req.current = ''; return r; }, (e: ApiError) => { if (e.code !== 'timeout') req.current = ''; throw e; });
+  };
+}
+
 // Running late as one bar, like the sample: from which moment, and by how much. Other opens the full menu (ahead of time, custom minutes).
 function LateBar({ day, ms, picked, other, setOther, done }: { day: Day; ms: Moment[]; picked: string | null; other: string | null; setOther: (id: string | null) => void; done: (r: Shift, m: Moment, mins: number) => void }) {
   const [from, setFrom] = useState<string | null>(null), [busy, run] = useBusy(), [locked, setLocked] = useState(day.plan !== 'full');
-  const m = ms.find(x => x.id === (from ?? picked)) ?? ms[0];
+  const m = ms.find(x => x.id === (from ?? picked)) ?? ms[0], send = useShift();
   const shift = (mins: number) => run(async () => {
-    try { done(await api<Shift>('/event/day/shift', { body: { moment_id: m.id, mins }, admin: true }), m, mins); }
+    try { done(await send({ moment_id: m.id, mins }), m, mins); }
     catch (e) { if ((e as ApiError).status === 402) setLocked(true); else toast(errMsg(e)); }
   });
   return (

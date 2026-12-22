@@ -160,17 +160,22 @@ describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains 
     const { tools } = (await rpc(token, msg('tools/list'))).j.result;
     for (const n of ['delete_moment', 'delete_supplier', 'delete_budget_line', 'delete_payment']) {
       const t = tools.find((t: any) => t.name === n);
-      expect(t.description, n).toContain('call this only after they say yes');
+      expect(t.description, n).toContain('only after they say yes');
       expect(t.annotations, n).toMatchObject({ destructiveHint: true, readOnlyHint: false });
     }
     const m = out(await tool(token, 'add_moments', { moments: [{ day: '2027-06-12', start_min: 1300, len_min: 10, title: 'Gone soon' }] })).ids[0];
     const s = out(await tool(token, 'add_supplier', { name: 'Temp DJ', role: 'dj', lang: 'en' })).id;
     const line = out(await tool(token, 'add_budget_line', { title: 'Temp line' })).id;
     const pay = out(await tool(token, 'add_payment', { line_id: line, amount_c: 500 })).id;
-    expect(out(await tool(token, 'delete_payment', { id: pay }))).toEqual({ ok: true });
-    expect(out(await tool(token, 'delete_budget_line', { id: line }))).toEqual({ ok: true });
-    expect(out(await tool(token, 'delete_moment', { id: m }))).toEqual({ ok: true });
-    expect(out(await tool(token, 'delete_supplier', { id: s }))).toEqual({ ok: true });
+    // two steps: the first call deletes nothing and returns a one-time confirm bound to these arguments
+    const del = async (n: string, id: string) => { const p = out(await tool(token, n, { id })); expect(p.preview).toEqual({ will_delete: n.slice(7), id }); return tool(token, n, { id, confirm: p.confirm }); };
+    const first = out(await tool(token, 'delete_payment', { id: pay }));
+    expect(out(await tool(token, 'get_budget')).payments.some((x: any) => x.id === pay)).toBe(true);
+    expect((await tool(token, 'delete_budget_line', { id: line, confirm: first.confirm })).j.result.content[0].text).toContain('plan_changed'); // another tool or id: refused
+    expect(out(await del('delete_payment', pay))).toEqual({ ok: true });
+    expect(out(await del('delete_budget_line', line))).toEqual({ ok: true });
+    expect(out(await del('delete_moment', m))).toEqual({ ok: true });
+    expect(out(await del('delete_supplier', s))).toEqual({ ok: true });
     const day = (await call('GET', '/event/day', { code: FULL })).j, bud = out(await tool(token, 'get_budget'));
     expect(day.moments.some((x: any) => x.id === m)).toBe(false);
     expect(day.suppliers.some((x: any) => x.id === s)).toBe(false);
@@ -182,12 +187,12 @@ describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains 
     const fl = (await call('POST', '/event/budget/lines', { ...P, body: { title: 'Theirs' } })).j.id;
     const fp = (await call('POST', '/event/budget/payments', { ...P, body: { line_id: fl, amount_c: 100 } })).j.id;
     for (const [n, id] of [['delete_moment', fm], ['delete_supplier', fs_], ['delete_budget_line', fl], ['delete_payment', fp]]) {
-      const r = await tool(token, n, { id });
+      const r = await del(n, id);
       expect(r.j.result.isError, n).toBe(true); expect(r.j.result.content[0].text, n).toContain('HTTP 404');
     }
     const theirs = (await call('GET', '/event/day', P)).j, theirBud = (await call('GET', '/event/budget', P)).j;
     expect([theirs.moments.some((x: any) => x.id === fm), theirs.suppliers.some((x: any) => x.id === fs_), theirBud.lines.some((x: any) => x.id === fl), theirBud.payments.some((x: any) => x.id === fp)]).toEqual([true, true, true, true]);
-    const again = await tool(token, 'delete_moment', { id: m });
+    const again = await del('delete_moment', m);
     expect(again.j.result.isError).toBe(true);
     expect(again.j.result.content[0].text).toContain('HTTP 404');
   });
