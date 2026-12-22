@@ -117,7 +117,7 @@ A Full-wedding couple creates a private link in Settings and adds it to Claude, 
 claude mcp add --transport http toastroll https://toastroll.com/mcp/<token>
 ```
 
-21 tools. Results never carry media URLs, codes, page tokens or email addresses. Deletes ask the couple first; `sensitive` tools take two calls, a preview and then a confirm after the couple says yes.
+22 tools. Results never carry media URLs, codes, page tokens or email addresses. Deletes ask the couple first; `sensitive` tools take two calls, a preview and then a confirm after the couple says yes.
 
 | Tool | Kind | What it does |
 |---|---|---|

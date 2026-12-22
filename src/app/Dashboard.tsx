@@ -15,15 +15,16 @@ import { BudgetTab } from './Budget';
 import { setIntent, takeIntent, applied, type Intent } from './purchase';
 import { Home } from './Home';
 import { GuestTab } from './GuestTab';
+import { InvitesTab } from './Invites';
 import { ClaudeScreen } from './Claude';
 import { Menu, LABEL, MEMBER_HIDDEN, type Tab, type View } from './Menu';
 // sections already in the sample's look; the rest keep the light panel until their turn (docs/dashboard-screens.md)
-const OPEN: View[] = ['day', 'plan', 'photos', 'voice', 'music', 'shots', 'suppliers', 'budget', 'guest', 'claude', 'settings'];
+const OPEN: View[] = ['day', 'plan', 'photos', 'voice', 'music', 'shots', 'suppliers', 'budget', 'guest', 'invites', 'claude', 'settings'];
 import { Hero, useCast } from './Couple3D';
 import { weddingLive, daysToGo, countdown, type StepKey } from './homeData';
 
 
-const TABS: Tab[] = ['day', 'suppliers', 'music', 'shots', 'budget', 'plan', 'photos', 'voice', 'guest', 'claude', 'settings'];
+const TABS: Tab[] = ['day', 'suppliers', 'music', 'shots', 'budget', 'plan', 'photos', 'voice', 'guest', 'invites', 'claude', 'settings'];
 const toPro = () => { member.close(); go('/pro'); };
 // Replay's old address opens Photos, where its moments now are
 const fromHash = (): View => { let h = location.hash.slice(1) as Tab; if (h === 'replay') { history.replaceState(history.state, '', '#photos'); h = 'photos'; } return TABS.includes(h) ? h : 'home'; };
@@ -205,6 +206,7 @@ export function Dashboard() {
         {view === 'photos' && <Status ev={ev} confirming={confirming} reload={load} collapsed={false} />}
         {view === 'photos' && <PhotosScreen ev={ev} reload={load} openBasics={() => start('basics')} />}
         {view === 'voice' && <VoiceScreen ev={ev} open={open} />}
+        {view === 'invites' && !ev.member && <InvitesTab ev={ev} />}
         {view === 'guest' && <GuestTab ev={ev} day={day} reload={load} reloadDay={loadDay} openBasics={() => start('basics')} poses={ev.member ? null : <PoseCard ev={ev} reload={load} />} />}
         {view === 'claude' && <ClaudeScreen ev={ev} toLink={() => { open('settings'); setTimeout(() => document.getElementById('ai')?.scrollIntoView({ block: 'center' }), 120); }} />}
         {view === 'settings' && <Settings ev={ev} reload={load} openBasics={() => start('basics')} />}

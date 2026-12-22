@@ -159,3 +159,11 @@ describe('invitations api', () => {
     expect(ada.people[0]).toMatchObject({ yes: true, meal: 'Risotto', diet: '' }); expect(ada.note).toBe('');
   });
 });
+
+describe('pasting a guest list', async () => {
+  const { parseParties } = await import('../src/app/Invites');
+  it('reads one party per line, with +1 and an email', () => {
+    expect(parseParties('Rosa & Theo\n\nSam +1\nAda, Ben and Chloe <ada@x.com>')).toEqual([
+      { names: ['Rosa', 'Theo'], plus: false, email: null }, { names: ['Sam'], plus: true, email: null }, { names: ['Ada', 'Ben', 'Chloe'], plus: false, email: 'ada@x.com' }]);
+  });
+});

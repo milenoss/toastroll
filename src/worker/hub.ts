@@ -30,8 +30,10 @@ export async function guestHub(DB: D1Database, ev: Event) {
     .bind(ev.id).all<{ day: string; start_min: number; len_min: number; title: string; place: string | null }>()).results;
   const names = new Map((await planDays(DB, ev)).map(d => [d.day, d.name]));
   const h: Hub = JSON.parse(ev.hub_json || '{}');
+  // a couple using Toast Roll invitations: guests reply with their own link, not a shared one
+  const personal = !!(await DB.prepare('SELECT 1 FROM invites WHERE event_id=? LIMIT 1').bind(ev.id).first());
   return {
-    wear: h.wear ?? null, stay: h.stay ?? null, rsvp: h.rsvp ?? null, fund: h.fund ?? null,
+    wear: h.wear ?? null, stay: h.stay ?? null, rsvp: personal ? null : h.rsvp ?? null, rsvp_personal: personal, fund: h.fund ?? null,
     venue: ev.venue, map: mapLink(ev), tz: ev.tz,
     schedule: rows.map(m => ({ day: m.day, day_name: names.get(m.day) ?? null, start_min: m.start_min, len_min: m.len_min, title: m.title, place: m.place })),
   };

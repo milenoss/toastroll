@@ -14,6 +14,7 @@ import { Supplier } from './Supplier';
 import { Show } from './Show';
 import { Pro } from './Pro';
 import { Connect } from './Connect';
+import { ConfirmEmail } from './Invites';
 import { Toast } from './ui';
 import { adminCode, member, visit, visitSrc } from './api';
 import { addPages, marketingPage, consent, choose, pageView, dropCookies } from './consent';
@@ -24,6 +25,7 @@ function route(path: string) {
   if (path === '/pro') return <Pro />;
   if (path === '/oauth/authorize') return <Connect />;
   if (path === '/admin/recover') return <Recover />;
+  if (path === '/admin/confirm') return <ConfirmEmail />;
   if (path === '/pro/recover') return <Recover pro />;
   if (path === '/e' || path === '/e/') return <GuestEntry />;
   const m = /^\/e\/([^/]+)$/.exec(path);

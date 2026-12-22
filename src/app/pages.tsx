@@ -2090,7 +2090,7 @@ export const PAGES: Record<string, PageDef> = {
     description: 'What Toast Roll stores, what a connected AI assistant can read and change, who processes data and how to have it deleted.',
     render: () => (
       <Page eyebrow="Privacy" h1="Privacy.">
-        <p className="note">Last updated November 24, 2026.</p>
+        <p className="note">Last updated December 22, 2026.</p>
         <p>Toast Roll is run by {OPERATOR}, who is responsible for your data. Contact: {SUPPORT}.</p>
         <h2>What we store</h2>
         <ul>
@@ -2101,6 +2101,13 @@ export const PAGES: Record<string, PageDef> = {
         </ul>
         <h2>Wedding day plan and budget</h2>
         <p>If you use the planner, we store the plan’s timeline items and notes, the venue, and the day coordinator’s name and phone. For each supplier we store their name, role and language, and optionally an email, phone number and agreed price. The budget stores your lines, amounts, payments and receipt files. All of it is deleted with the wedding. When you search for your venue, the text you type is sent from your browser to Open-Meteo’s free place search so we can suggest the venue’s location and time zone; nothing else is sent.</p>
+        <h2>Invitations and replies</h2>
+        <p>If a couple sends invitations with Toast Roll, we store, for them, each guest's name, the email they add (if any), and the guest's reply: yes or no, dinner choice, food needs, a song and a note. Only the couple sees replies. We hold this for the couple and use it for nothing else.</p>
+        <ul>
+          <li>Invitation emails come from Toast Roll with the couple's address to reply to. Each one has a link to stop emails about that wedding.</li>
+          <li>A guest can delete their own reply from their invitation link at any time. Food needs are optional; we ask that no medical details are written there.</li>
+          <li>90 days after the wedding we delete guests' emails and the written parts of replies (food needs, song and note). The yes/no and dinner counts stay with the wedding until it is deleted.</li>
+        </ul>
         <h2>AI assistant connector</h2>
         <p>On the Full wedding, the couple can connect an AI assistant to their wedding. Only the couple can turn it on, and turning it off stops access straight away.</p>
         <ul>

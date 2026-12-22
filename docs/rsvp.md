@@ -133,3 +133,13 @@ Languages other than English (v1 is English only, for both the page and the emai
    - `get_rsvps` is a `read` tool with scope `wedding:read`, its output never contains emails, and it's added to the connector docs page.
 15. **Account-wide cap.** A global limit of 2,000 invite emails a day across all weddings, through `hourly(env, key, max, 86400)` like dayapi.ts:148. Past it: "Email is busy today. Share the links, or try tomorrow."
 16. **Limits match.** 300 parties of up to 8 names. If seating would go over 256 KB, the reply still saves, and the dashboard shows "Seating is full. Add Rosa by hand."
+
+## Built (22 Dec 2026), and what differs
+- Built on branch `rsvp-invitations` as specified, with these small differences:
+  - The caterer view has CSV download but no print button.
+  - Coordinators' seating view doesn't mark guests as "from RSVP".
+  - A guest's "Change my look" isn't saved between visits.
+  - The couple's 3D stage shows homepage figures, not each guest's own look.
+- Before deploying:
+  - Set the `RESEND_WEBHOOK_SECRET` secret, and add a Resend webhook for `email.bounced` and `email.complained` to `https://toastroll.com/api/resend/webhook`.
+  - Keep `/i/*` in `run_worker_first` in the local `wrangler.jsonc` (it is git-ignored).

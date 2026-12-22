@@ -5,12 +5,12 @@ import { go, Wordmark } from './ui';
 import { adminCode, fmtAdmin } from './api';
 import { Sheet } from './DayPlan';
 
-export type Tab = 'day' | 'suppliers' | 'music' | 'shots' | 'budget' | 'plan' | 'photos' | 'voice' | 'replay' | 'guest' | 'claude' | 'settings';
+export type Tab = 'day' | 'suppliers' | 'music' | 'shots' | 'budget' | 'plan' | 'photos' | 'voice' | 'replay' | 'guest' | 'invites' | 'claude' | 'settings';
 export type View = Tab | 'home';
-export const LABEL: Record<Tab, string> = { day: 'Your plans', suppliers: 'Suppliers', music: 'Music', shots: 'Must-take photos', budget: 'Budget', plan: 'Seating', photos: 'Photos', voice: 'Voice notes', replay: 'Replay', guest: 'Guest page', claude: 'Claude', settings: 'Settings' };
-export const MEMBER_HIDDEN: Tab[] = ['photos', 'voice', 'replay', 'budget', 'claude', 'settings'];
+export const LABEL: Record<Tab, string> = { day: 'Your plans', suppliers: 'Suppliers', music: 'Music', shots: 'Must-take photos', budget: 'Budget', plan: 'Seating', photos: 'Photos', voice: 'Voice notes', replay: 'Replay', guest: 'Guest page', invites: 'Invitations', claude: 'Claude', settings: 'Settings' };
+export const MEMBER_HIDDEN: Tab[] = ['photos', 'voice', 'replay', 'budget', 'invites', 'claude', 'settings']; // invitations hold guests' emails
 // Replay is no longer a section: its moments are Photos' filters, its notes are Voice notes (#replay opens Photos)
-const ALL: View[] = ['home', 'day', 'plan', 'photos', 'voice', 'suppliers', 'music', 'shots', 'budget', 'guest', 'claude', 'settings'];
+const ALL: View[] = ['home', 'day', 'plan', 'photos', 'voice', 'suppliers', 'music', 'shots', 'budget', 'guest', 'invites', 'claude', 'settings'];
 
 const ICON: Record<View | 'more', ReactNode> = {
   home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
@@ -24,6 +24,7 @@ const ICON: Record<View | 'more', ReactNode> = {
   shots: <><path d="M3.500 8h4l1.500-2.500h6L16.500 8h4v11h-17z" /><circle cx="12" cy="13" r="3.200" /></>,
   budget: <><rect x="3.500" y="6" width="17" height="12.500" rx="3" /><path d="M3.500 10.500h17M7.500 14.800h3" /></>,
   guest: <><rect x="7" y="2.800" width="10" height="18.400" rx="2.800" /><path d="M11 18h2" /></>,
+  invites: <><rect x="3.500" y="6" width="17" height="12.500" rx="2.500" /><path d="M4 7l8 6 8-6" /></>,
   claude: <path d="M4 6.500A2.500 2.500 0 016.500 4h11A2.500 2.500 0 0120 6.500v7a2.500 2.500 0 01-2.500 2.500H11l-4.500 4v-4A2.500 2.500 0 014 13.500z" />,
   settings: <><path d="M4 7.500h9M17 7.500h3M4 16.500h3M11 16.500h9" /><circle cx="15" cy="7.500" r="2" /><circle cx="9" cy="16.500" r="2" /></>,
   more: <><circle cx="5.500" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="18.500" cy="12" r="1" /></>,

@@ -9,7 +9,7 @@ import worker from '../src/worker/index';
 
 // AI assistant connector: acceptance criteria 1-11
 const TOOLS = ['get_wedding', 'get_day_plan', 'add_moments', 'update_moment', 'delete_moment', 'shift_plan', 'undo_shift', 'add_supplier', 'update_supplier', 'delete_supplier',
-  'get_budget', 'add_budget_line', 'update_budget_line', 'delete_budget_line', 'add_payment', 'update_payment', 'delete_payment', 'get_seating', 'update_seating', 'get_replay', 'get_moment_media'];
+  'get_budget', 'add_budget_line', 'update_budget_line', 'delete_budget_line', 'add_payment', 'update_payment', 'delete_payment', 'get_rsvps', 'get_seating', 'update_seating', 'get_replay', 'get_moment_media'];
 const SECRET_KEYS = ['token', 'link', 'wa', 'email', 'url', 'thumb', 'r2_key', 'show_token', 'guest_code'];
 const keysDeep = (v: any, out = new Set<string>()): Set<string> => {
   if (Array.isArray(v)) v.forEach(x => keysDeep(x, out));
@@ -86,7 +86,7 @@ describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains 
     expect((await tool(token, 'get_wedding')).j.result.content[0].type).toBe('text'); // no arguments at all
   });
 
-  it('AC4: tools/list is exactly the 21 tools, with no email or supplier_id inputs', async () => {
+  it('AC4: tools/list is exactly the 22 tools, with no email or supplier_id inputs', async () => {
     const { tools } = (await rpc(token, msg('tools/list'))).j.result;
     expect(tools.map((t: any) => t.name)).toEqual(TOOLS);
     for (const t of tools) { expect(t.description.length).toBeGreaterThan(10); expect(t.inputSchema.type).toBe('object'); }
@@ -99,7 +99,7 @@ describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains 
   it('every tool has cls and annotations', async () => {
     const { TOOLS: T } = await import('../src/worker/mcp');
     const n = (c: string) => T.filter(t => t.cls === c).length;
-    expect([n('read'), n('write'), n('sensitive')]).toEqual([6, 13, 2]);
+    expect([n('read'), n('write'), n('sensitive')]).toEqual([7, 13, 2]);
     for (const t of T as any[]) {
       expect(Object.keys(t.annotations).sort(), t.name).toEqual(['destructiveHint', 'idempotentHint', 'openWorldHint', 'readOnlyHint']);
       expect(t.annotations.readOnlyHint, t.name).toBe(t.cls === 'read');
@@ -252,7 +252,7 @@ describe('ai connector (mcp)', { timeout: 30_000 }, () => { // each test chains 
     await env.DB.prepare("UPDATE events SET plan='photos' WHERE id='f1'").run();
     try {
       expect((await rpc(token, msg('initialize', { protocolVersion: '2025-06-18' }))).status).toBe(200);
-      expect((await rpc(token, msg('tools/list'))).j.result.tools).toHaveLength(21);
+      expect((await rpc(token, msg('tools/list'))).j.result.tools).toHaveLength(22);
       const r = await tool(token, 'get_wedding');
       expect([r.status, r.j.result.isError]).toEqual([200, true]);
       expect(r.j.result.content[0].text).toContain('Full wedding');

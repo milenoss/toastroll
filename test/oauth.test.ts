@@ -854,7 +854,7 @@ describe('mcp over bearer', { timeout: 30_000 }, () => {
     expect(l.status).toBe(200);
     expect(l.h.get('access-control-allow-origin')).toBe('*');
     expect(l.h.get('access-control-expose-headers')).toBe('WWW-Authenticate');
-    expect(l.j.result.tools).toHaveLength(21);
+    expect(l.j.result.tools).toHaveLength(22);
     expect(l.j.result.tools.every((t: any) => !('cls' in t))).toBe(true);
     const w = await tool(access_token, 'get_wedding');
     expect(out(w).names).toBe('Tim & Kylie');
@@ -863,10 +863,10 @@ describe('mcp over bearer', { timeout: 30_000 }, () => {
     expect(ev.mcp_first_at).not.toBeNull();
   });
 
-  it('read-only token lists 6 tools, write call → 403 insufficient_scope', async () => {
+  it('read-only token lists 7 tools, write call → 403 insufficient_scope', async () => {
     const { access_token } = await tokens('wedding:read');
     const names = (await mcp(access_token, msg('tools/list'))).j.result.tools.map((t: any) => t.name).sort();
-    expect(names).toEqual(['get_budget', 'get_day_plan', 'get_moment_media', 'get_replay', 'get_seating', 'get_wedding']);
+    expect(names).toEqual(['get_budget', 'get_day_plan', 'get_moment_media', 'get_replay', 'get_rsvps', 'get_seating', 'get_wedding']);
     expect(out(await tool(access_token, 'get_budget'))).toHaveProperty('lines');
     for (const [name, args] of [['add_budget_line', { title: 'Cake' }], ['shift_plan', { moment_id: 'x', mins: 10 }], ['undo_shift', {}], ['update_seating', { rev: 'x', tables: [], guests: [] }]] as const) {
       const r = await tool(access_token, name, args);
@@ -922,7 +922,7 @@ describe('mcp over bearer', { timeout: 30_000 }, () => {
       const fresh = (await r.json() as any).access_token;
       const l = await mcp(fresh, msg('tools/list'));
       expect(l.status).toBe(200);
-      expect(l.j.result.tools).toHaveLength(21);
+      expect(l.j.result.tools).toHaveLength(22);
     } finally { vi.useRealTimers(); }
   });
 

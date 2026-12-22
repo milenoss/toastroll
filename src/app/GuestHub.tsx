@@ -5,7 +5,7 @@ import { fmtTime } from '../worker/dayplan';
 import { okLink } from '../worker/hub';
 
 export type HubInfo = {
-  wear: string | null; stay: string | null; rsvp: string | null; fund: string | null; venue: string | null; map: string | null; tz: string | null;
+  wear: string | null; stay: string | null; rsvp: string | null; rsvp_personal?: boolean; fund: string | null; venue: string | null; map: string | null; tz: string | null;
   schedule: { day: string; day_name: string | null; start_min: number; len_min: number; title: string; place: string | null }[];
 };
 const out = { target: '_blank', rel: 'noopener noreferrer nofollow' } as const;
@@ -44,7 +44,8 @@ export function GuestHub({ hub }: { hub: HubInfo }) {
       {hub.map && <a className="link" href={hub.map} {...out}>Open in Maps</a>}</section>}
     {hub.wear && <section className="hub-sec"><h2 className="h-sm">What to wear</h2><p className="hub-text"><Linked text={hub.wear} /></p></section>}
     {hub.stay && <section className="hub-sec"><h2 className="h-sm">Stay and travel</h2><p className="hub-text"><Linked text={hub.stay} /></p></section>}
-    {hub.rsvp && <section className="hub-sec"><h2 className="h-sm">RSVP</h2><a className="btn ghost block" href={hub.rsvp} {...out}>Reply to the invitation</a></section>}
+    {hub.rsvp_personal && <section className="hub-sec"><h2 className="h-sm">RSVP</h2><p className="hub-text">Reply with the personal link in your invitation.</p></section>}
+    {hub.rsvp && !hub.rsvp_personal && <section className="hub-sec"><h2 className="h-sm">RSVP</h2><a className="btn ghost block" href={hub.rsvp} {...out}>Reply to the invitation</a></section>}
     {hub.fund && <section className="hub-sec"><h2 className="h-sm">Honeymoon fund</h2><a className="btn ghost block" href={hub.fund} {...out}>Add to our honeymoon</a></section>}
   </div>;
 }
