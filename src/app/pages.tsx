@@ -986,16 +986,16 @@ export const PAGES: Record<string, PageDef> = {
         <h2>What it costs</h2>
         <p>Nothing. RSVP invitations are part of the free planning tools, with the <Link to="/guides/wedding-checklist">wedding checklist</Link>, budget, day plan and seating chart. You pay only if you want the guest photo album ($39 once) or the full wedding day with supplier pages ($79 once). Up to 300 households per wedding, and up to 100 invitation emails a day.</p>
         <h2>Toast Roll RSVP compared with an RSVP form</h2>
-        <table>
+        <div className="tbl-wrap"><table className="cmp">
           <thead><tr><th></th><th>A shared RSVP form</th><th>Toast Roll</th></tr></thead>
           <tbody>
-            <tr><td>Who can answer</td><td>Anyone with the link, for anyone</td><td>Only that household, for its own names</td></tr>
-            <tr><td>Duplicates and typos</td><td>Common: you match names by hand</td><td>None: names are yours, guests only pick yes or no</td></tr>
-            <tr><td>Seating plan</td><td>Copy the answers over yourself</td><td>Every yes is already on it</td></tr>
-            <tr><td>Reminders</td><td>Chase people one by one</td><td>One tap for everyone who hasn’t answered</td></tr>
-            <tr><td>Caterer numbers</td><td>Count them up</td><td>Counted, with food needs by name</td></tr>
+            <tr><th scope="row">Who can answer</th><td>Anyone with the link, for anyone</td><td>Only that household, for its own names</td></tr>
+            <tr><th scope="row">Duplicates and typos</th><td>Common: you match names by hand</td><td>None: names are yours, guests only pick yes or no</td></tr>
+            <tr><th scope="row">Seating plan</th><td>Copy the answers over yourself</td><td>Every yes is already on it</td></tr>
+            <tr><th scope="row">Reminders</th><td>Chase people one by one</td><td>One tap for everyone who hasn’t answered</td></tr>
+            <tr><th scope="row">Caterer numbers</th><td>Count them up</td><td>Counted, with food needs by name</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <h2>Your guests’ details stay private</h2>
         <p>A guest only ever sees their own household’s names and reply, never who else is invited. Email addresses are used to send your invitation and reminders, nothing else, and every email has a link to stop them. You can delete a reply or a household at any time.</p>
         <p>On the day itself, the same wedding has a <Link to="/wedding-photo-qr-code">QR code album</Link> for guest photos and a <Link to="/wedding-run-of-show">run of show</Link> for your suppliers. Start with the free planning tools and add those when you want them.</p>
