@@ -1,4 +1,4 @@
-import { type Event, type Env, HttpError, now, norm, hmacHex, safeEqual, genCode, randId, photoId, cleanName, cleanNote, json, fail, stateOf, hourly, ipKey, sendEmail, sha256, ALPHA, QUOTA, r2Put, mediaUrl } from './lib';
+import { type Event, type Env, HttpError, now, norm, bearer, hmacHex, safeEqual, genCode, randId, photoId, cleanName, cleanNote, json, fail, stateOf, hourly, ipKey, sendEmail, sha256, ALPHA, QUOTA, r2Put, mediaUrl } from './lib';
 import { label, CUE_KEYS, SHOT_KEYS } from '../app/supplierText';
 import { adminOrMember, failedCode, type Ctx } from './api';
 import { memberFor, brandOf } from './org';
@@ -64,7 +64,12 @@ export async function moodUpload(req: Request, env: Env): Promise<Response> {
   let ok = false;
   try { ok = (await r2Put(env, key, body, { 'content-type': t.mime, 'x-amz-meta-event-id': ev.id, 'x-amz-meta-created-at': String(at) })).ok; } catch { /* network: same as a failed PUT */ }
   if (!ok) { await DB.prepare('UPDATE events SET bytes_reserved = MAX(0, bytes_reserved - ?) WHERE id=?').bind(size, ev.id).run(); fail(502, 'r2_put', "Couldn't save that photo. Try again."); }
-  await DB.prepare('INSERT INTO mood (id, event_id, r2_key, content_type, size, created_at) VALUES (?,?,?,?,?,?)').bind(id, ev.id, key, t.mime, size, at).run();
+  try { await DB.prepare('INSERT INTO mood (id, event_id, r2_key, content_type, size, created_at) VALUES (?,?,?,?,?,?)').bind(id, ev.id, key, t.mime, size, at).run(); }
+  catch (e) { // the file is stored but not recorded: give the space back and queue the file for the nightly delete
+    await DB.batch([DB.prepare('UPDATE events SET bytes_reserved = MAX(0, bytes_reserved - ?) WHERE id=?').bind(size, ev.id),
+      DB.prepare('INSERT OR IGNORE INTO pending_deletes (r2_key, not_before) VALUES (?,?)').bind(key, at + 31 * 86400)]).catch(() => {});
+    throw e;
+  }
   return json({ id });
 }
 
@@ -178,7 +183,7 @@ async function planned(DB: D1Database, ev: Event, all: Moment[], moved: Moved[])
   ].join('|'));
   return { preview: { moves: sortMoments(moved).map(m => ({ id: m.id, title: m.title, from_min: before.get(m.id)!.start_min, to_min: m.start_min })), emails }, fp };
 }
-async function planShift(c: Ctx, ev: Event, moment_id: string, mins: number) {
+async function planShift(c: Ctx, ev: Event, moment_id: string, mins: number, req?: string) {
   const all = (await c.env.DB.prepare(MOMENT_COLS).bind(ev.id).all<Moment>()).results;
   if (!all.some(m => m.id === moment_id)) notFound();
   // "already happened" is venue time: guessing UTC would move a finished lunch in Bali, or freeze a future one in Mexico
@@ -188,8 +193,8 @@ async function planShift(c: Ctx, ev: Event, moment_id: string, mins: number) {
   if (moved.some(m => m.start_min < 0)) fail(400, 'too_early', 'That would move an item before midnight.');
   if (moved.some(m => m.start_min > 2879)) fail(400, 'too_late', 'That would move an item too far into the next day.');
   const before = new Map(all.map(m => [m.id, m]));
-  const undo = JSON.stringify({ starts: Object.fromEntries(moved.map(m => [m.id, before.get(m.id)!.start_min])), lens: Object.fromEntries(moved.map(m => [m.id, before.get(m.id)!.len_min])), deltas: Object.fromEntries(moved.map(m => [m.id, m.delta])) });
-  return { moved, clashes, absorbed, left, undo, ...(await planned(c.env.DB, ev, all, moved)) };
+  const undo = JSON.stringify({ starts: Object.fromEntries(moved.map(m => [m.id, before.get(m.id)!.start_min])), lens: Object.fromEntries(moved.map(m => [m.id, before.get(m.id)!.len_min])), deltas: Object.fromEntries(moved.map(m => [m.id, m.delta])), req });
+  return { moved, clashes, absorbed, left, undo, all, ...(await planned(c.env.DB, ev, all, moved)) };
 }
 async function planUndo(c: Ctx, ev: Event) {
   if (!ev.undo_json) fail(409, 'nothing_to_undo', 'There is nothing to undo.');
@@ -197,19 +202,24 @@ async function planUndo(c: Ctx, ev: Event) {
   const u = JSON.parse(ev.undo_json!) as { starts: Record<string, number>; lens?: Record<string, number>; deltas?: Record<string, number>; mins?: number };
   const all = (await c.env.DB.prepare(MOMENT_COLS).bind(ev.id).all<Moment>()).results;
   const restored = all.filter(m => m.id in u.starts).map(m => ({ ...m, start_min: u.starts[m.id], len_min: u.lens?.[m.id] ?? m.len_min, delta: -(u.deltas?.[m.id] ?? u.mins ?? 0) }));
-  return { restored, ...(await planned(c.env.DB, ev, all, restored)) };
+  return { restored, all, ...(await planned(c.env.DB, ev, all, restored)) };
 }
 // a real run sent with the previewed fp (the AI confirm) refuses when the plan it would run differs
 const sameFp = (body: any, fp: string) => { if (body.fp !== undefined && body.fp !== fp) fail(409, 'plan_changed', STALE); };
 
 // shared by shift and undo: save the new starts, then notify shared suppliers on the changed moments
-async function applyStarts(c: Ctx, ev: Event, moved: Moved[], undo: string | null) {
-  const DB = c.env.DB;
-  // undo_json is the plan's version: two shifts read at once, the second finds it changed and writes nothing (a batch is one transaction)
-  const same = '(SELECT undo_json FROM events WHERE id=?) IS ?';
-  const r = await DB.batch([...moved.map(m => DB.prepare(`UPDATE moments SET start_min=?, len_min=? WHERE id=? AND event_id=? AND ${same}`).bind(m.start_min, m.len_min, m.id, ev.id, ev.id, ev.undo_json)),
-    DB.prepare('UPDATE events SET undo_json=? WHERE id=? AND undo_json IS ?').bind(undo, ev.id, ev.undo_json)]);
-  if (!r[r.length - 1].meta.changes) fail(409, 'plan_changed', 'Someone else changed the plan at the same moment. Look at the new times, then try again.');
+async function applyStarts(c: Ctx, ev: Event, moved: Moved[], undo: string | null, all: Moment[]) {
+  const DB = c.env.DB, was = new Map(all.map(m => [m.id, m]));
+  // One batch (one transaction). The first statement is the version check: undo_json unchanged, and every moved item still at the start
+  // and length this run was computed from, so an edit made meanwhile is never overwritten. Each move then runs only if the statement
+  // before it changed a row (changes()), so a failed check moves nothing.
+  const old = JSON.stringify(moved.map(m => [m.id, was.get(m.id)!.start_min, was.get(m.id)!.len_min]));
+  const r = await DB.batch([
+    DB.prepare(`UPDATE events SET undo_json=?1 WHERE id=?2 AND undo_json IS ?3 AND (SELECT COUNT(*) FROM moments m, json_each(?4) j
+      WHERE m.event_id=?2 AND m.id=json_extract(j.value, '$[0]') AND m.start_min=json_extract(j.value, '$[1]') AND m.len_min=json_extract(j.value, '$[2]'))=?5`)
+      .bind(undo, ev.id, ev.undo_json, old, moved.length),
+    ...moved.map(m => DB.prepare('UPDATE moments SET start_min=?, len_min=? WHERE id=? AND event_id=? AND changes() > 0').bind(m.start_min, m.len_min, m.id, ev.id))]);
+  if (!r[0].meta.changes) fail(409, 'plan_changed', 'Someone else changed the plan at the same moment. Look at the new times, then try again.');
   const ids = moved.map(m => m.id), { sups, mine } = await toTell(DB, ev, ids);
   const notify = [];
   for (const s of sups) {
@@ -230,7 +240,7 @@ export function coords(b: any): { lat: number | null; lon: number | null } | und
 
 // the couple's own admin code on a supplier request: a preview, not the supplier
 export async function isCouple(c: Ctx, ev: Event) {
-  const code = norm((c.req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
+  const code = bearer(c.req);
   return (code.length === 12 && safeEqual(ev.admin_code_hash, await hmacHex(c.env.PEPPER, code))) || await memberFor(c, ev); // or a member of the wedding's business
 }
 
@@ -760,11 +770,14 @@ export function registerDay(on: (m: string, p: string, h: (c: Ctx) => Promise<Re
     if (ev.plan !== 'full') fail(402, 'needs_full', 'Unlock running late with the Full wedding plan.');
     const { moment_id, mins } = c.body, dry = c.body.dry === true;
     if (!int(mins, -120, 240) || mins === 0 || typeof moment_id !== 'string') fail(400, 'mins', 'Pick a shift between -120 and 240 minutes.');
-    const p = await planShift(c, ev, moment_id, mins);
+    // the app's per-tap id, stored with the undo: a retry of a shift that already ran (a timeout on venue wifi) is refused, never applied twice
+    const req = typeof c.body.req === 'string' ? c.body.req.slice(0, 40) : undefined;
+    if (req && ev.undo_json && JSON.parse(ev.undo_json).req === req) fail(409, 'already_shifted', 'That shift already went through. Reload to see the new times.');
+    const p = await planShift(c, ev, moment_id, mins, req);
     if (dry) return json({ preview: p.preview, fp: p.fp });
     sameFp(c.body, p.fp);
     await hourly(c.env, 'shift:' + ev.id, 30); // only shifts that will run count: refused taps never lock out the real one
-    return json({ ...(await applyStarts(c, ev, p.moved, p.undo)), clashes: p.clashes, absorbed: p.absorbed, left: p.left });
+    return json({ ...(await applyStarts(c, ev, p.moved, p.undo, p.all)), clashes: p.clashes, absorbed: p.absorbed, left: p.left });
   });
 
   on('POST', '/api/event/day/undo', async c => {
@@ -773,6 +786,6 @@ export function registerDay(on: (m: string, p: string, h: (c: Ctx) => Promise<Re
     const p = await planUndo(c, ev);
     if (c.body.dry === true) return json({ preview: p.preview, fp: p.fp });
     sameFp(c.body, p.fp);
-    return json({ ...(await applyStarts(c, ev, p.restored, null)), clashes: [] });
+    return json({ ...(await applyStarts(c, ev, p.restored, null, p.all)), clashes: [] });
   });
 }

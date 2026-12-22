@@ -77,10 +77,13 @@ async function orgEvent(env: Env, evt: { type: string; created?: number; data: {
   else if (evt.type === 'invoice.payment_failed') status = 'past_due';
   if (!status) return; // incomplete, or an event we don't use
   const orgId = evt.type === 'checkout.session.completed' ? o.client_reference_id : o.metadata?.org_id ?? null;
-  const org = await env.DB.prepare('SELECT id, email, stripe_sub FROM orgs WHERE id=?1 OR (?2 IS NOT NULL AND stripe_customer=?2)').bind(orgId, customer).first<{ id: string; email: string; stripe_sub: string | null }>();
+  const org = await env.DB.prepare('SELECT id, email, stripe_sub, sub_status FROM orgs WHERE id=?1 OR (?2 IS NOT NULL AND stripe_customer=?2)').bind(orgId, customer).first<{ id: string; email: string; stripe_sub: string | null; sub_status: string }>();
   if (!org) { console.log(JSON.stringify({ stripe_org_unknown: evt.type, customer })); return; }
   // only the subscription the latest checkout made counts: an older one ending must not cancel the org
   if (evt.type.startsWith('customer.subscription.') && org.stripe_sub && o.id !== org.stripe_sub) return;
+  // the same for a bill: one from an older subscription, or any bill once cancelled (a final invoice), never changes the status
+  const invSub = o.subscription ?? o.parent?.subscription_details?.subscription;
+  if (evt.type.startsWith('invoice.') && (org.sub_status === 'canceled' || (invSub && org.stripe_sub && invSub !== org.stripe_sub))) return;
   const price = sub?.items?.data?.[0]?.price?.id, kind = price && price === env.STRIPE_PRICE_PLANNER ? 'planner' : price && price === env.STRIPE_PRICE_VENUE ? 'venue' : null;
   if (price && !kind) console.log(JSON.stringify({ stripe_price_unknown: price }));
   const r = await env.DB.prepare(`UPDATE orgs SET sub_status=?3, kind=COALESCE(?4, kind), stripe_customer=COALESCE(stripe_customer, ?5), stripe_sub=CASE WHEN ?7 THEN ?6 ELSE COALESCE(stripe_sub, ?6) END,
@@ -99,10 +102,10 @@ export async function unlock(env: Env, ev: Event, s: Session) {
   const full = s.metadata?.plan === 'full';
   let changed = 0;
   if (s.metadata?.plan === 'upgrade') { // writes upgrade_pi only: paid_at, expiry and the album's PI stay as they were
-    changed = (await env.DB.prepare("UPDATE events SET plan='full', upgrade_pi=?1 WHERE id=?2 AND plan='photos' AND (refunded_upgrade_pi IS NULL OR refunded_upgrade_pi != ?1)").bind(s.payment_intent, ev.id).run()).meta.changes;
+    changed = (await env.DB.prepare("UPDATE events SET plan='full', upgrade_pi=?1 WHERE id=?2 AND plan='photos' AND instr(' ' || COALESCE(refunded_upgrade_pi, '') || ' ', ' ' || ?1 || ' ') = 0").bind(s.payment_intent, ev.id).run()).meta.changes;
     // paid but nothing unlocked: re-read, since ev may be stale (the webhook applied or a refund landed meanwhile); otherwise the owner must refund
     const cur = changed ? null : await env.DB.prepare('SELECT plan, upgrade_pi, refunded_upgrade_pi FROM events WHERE id=?').bind(ev.id).first<{ plan: string | null; upgrade_pi: string | null; refunded_upgrade_pi: string | null }>();
-    if (cur && cur.upgrade_pi !== s.payment_intent && cur.refunded_upgrade_pi !== s.payment_intent) {
+    if (cur && cur.upgrade_pi !== s.payment_intent && !(cur.refunded_upgrade_pi ?? '').split(' ').includes(s.payment_intent)) {
       try { await operator(env, 'Upgrade not applied', `${ev.names} paid an upgrade (${s.payment_intent}) on event ${ev.id} but it was not applied (plan: ${cur.plan}). Refund it.`); } catch (e) { console.log(JSON.stringify({ owner_alert_failed: String(e).slice(0, 120) })); }
     }
     if (changed) {
@@ -113,7 +116,7 @@ export async function unlock(env: Env, ev: Event, s: Session) {
   }
   try {
     const r = await env.DB.prepare(`UPDATE events SET paid_at=?1, expires_at=?2, stripe_payment_intent=?3, plan=?5
-      WHERE id=?4 AND paid_at IS NULL AND (refunded_pi IS NULL OR refunded_pi != ?3)`)
+      WHERE id=?4 AND paid_at IS NULL AND instr(' ' || COALESCE(refunded_pi, '') || ' ', ' ' || ?3 || ' ') = 0`)
       .bind(t, expiryFor(t, ev.date), s.payment_intent, ev.id, full ? 'full' : 'photos').run();
     changed = r.meta.changes;
   } catch (e) {
@@ -160,17 +163,18 @@ export async function webhook(req: Request, env: Env) {
     if (ev) await unlock(env, ev, o);
   } else if (evt.type === 'charge.refunded' && o.amount_refunded === o.amount && o.payment_intent) {
     // backend M3/M10: relock only if no photo ever arrived, in one statement
-    const r = await env.DB.prepare(`UPDATE events SET refunded_pi=stripe_payment_intent, stripe_payment_intent=NULL, paid_at=NULL, expires_at=NULL, plan=NULL
+    const r = await env.DB.prepare(`UPDATE events SET refunded_pi=TRIM(COALESCE(refunded_pi, '') || ' ' || stripe_payment_intent), stripe_payment_intent=NULL, paid_at=NULL, expires_at=NULL, plan=NULL
       WHERE stripe_payment_intent=? AND first_photo_at IS NULL`).bind(o.payment_intent).run();
     // a refunded upgrade falls back to photos (NULL if the album itself was relocked meanwhile)
-    const u = await env.DB.prepare(`UPDATE events SET plan=CASE WHEN paid_at IS NOT NULL THEN 'photos' END, refunded_upgrade_pi=upgrade_pi, upgrade_pi=NULL WHERE upgrade_pi=?`).bind(o.payment_intent).run();
+    const u = await env.DB.prepare(`UPDATE events SET plan=CASE WHEN paid_at IS NOT NULL THEN 'photos' END, refunded_upgrade_pi=TRIM(COALESCE(refunded_upgrade_pi, '') || ' ' || upgrade_pi), upgrade_pi=NULL WHERE upgrade_pi=?`).bind(o.payment_intent).run();
     console.log(JSON.stringify({ refund: o.payment_intent, relocked: r.meta.changes, downgraded: u.meta.changes }));
   } else if (evt.type === 'charge.dispute.created' && o.payment_intent) {
     await env.DB.prepare('UPDATE events SET frozen_at=?1 WHERE (stripe_payment_intent=?2 OR upgrade_pi=?2) AND frozen_at IS NULL').bind(now(), o.payment_intent).run();
     await operator(env, 'Dispute opened', `Payment ${o.payment_intent} disputed; uploads paused.`);
   } else if (evt.type === 'charge.dispute.closed' && o.payment_intent) {
-    // won: open the album again. Lost: it stays frozen and Stripe's refund event relocks it
+    // won: open the album again. Lost: Stripe sends no refund event, so the album ends as if expired (30 days to download, then the usual deletion)
     if (o.status === 'won') await env.DB.prepare('UPDATE events SET frozen_at=NULL WHERE stripe_payment_intent=?1 OR upgrade_pi=?1').bind(o.payment_intent).run();
+    else if (o.status === 'lost') await env.DB.prepare('UPDATE events SET frozen_at=NULL, expires_at=MIN(COALESCE(expires_at, ?2), ?2) WHERE stripe_payment_intent=?1 OR upgrade_pi=?1').bind(o.payment_intent, now()).run();
     await operator(env, 'Dispute closed', `Payment ${o.payment_intent}: ${o.status}.${o.status === 'won' ? ' Uploads open again.' : ''}`);
   }
   return json({ received: true });

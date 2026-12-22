@@ -45,7 +45,8 @@ const LINE = {
 const PAYMENT = { amount_c: int('Amount in minor units (cents for EUR or USD; whole rupiah for IDR, whole yen for JPY), above zero', 1), label: str('Label, e.g. Deposit', 60), due: str('Due date, YYYY-MM-DD'), paid: bool('Already paid') };
 const id = (what: string) => str(`Id of the ${what}, from get_day_plan or get_budget`);
 const enc = (v: unknown) => encodeURIComponent(String(v));
-const DELETE_ASK = ' Deleting cannot be undone: tell the couple what will go and call this only after they say yes.';
+// the deletes are two-step too (ask): guest-written text reaches the model, so a delete never runs on one call
+const DELETE_ASK = ' Deleting cannot be undone. Two steps: call without confirm, tell the couple what will go, then call again with the same arguments and the confirm (valid 10 minutes, once) only after they say yes.';
 const CONFIRM = str('From the preview call; leave out to preview');
 
 // two-step sensitive tools (shift_plan, undo_shift): a call without confirm previews; the confirm is single use and bound to the
@@ -56,7 +57,7 @@ const canon = (v: any): string => Array.isArray(v) ? '[' + v.map(canon).join(','
 
 type Call = { method: string; path: string; body?: unknown; headers?: Record<string, string>; extra?: Record<string, unknown> };
 type Annotations = { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
-type Tool = { name: string; annotations: Annotations; cls: 'read' | 'write' | 'sensitive'; description: string; inputSchema: Record<string, unknown>; call: (a: any, ev: Event) => Call | Promise<Call>; out?: (j: any) => unknown };
+type Tool = { name: string; annotations: Annotations; cls: 'read' | 'write' | 'sensitive'; ask?: true; description: string; inputSchema: Record<string, unknown>; call: (a: any, ev: Event) => Call | Promise<Call>; out?: (j: any) => unknown };
 const UNITS = ' Times are minutes from midnight at the venue; money is in minor units of the stated currency.';
 const RAW: Omit<Tool, 'annotations'>[] = [
   { name: 'get_wedding', cls: 'read', description: "The couple's names, wedding date, venue, time zone, plan and album state. Call this first.", inputSchema: obj({}),
@@ -67,7 +68,7 @@ const RAW: Omit<Tool, 'annotations'>[] = [
     call: a => ({ method: 'POST', path: '/api/event/day/moments', body: { moments: a.moments } }) },
   { name: 'update_moment', cls: 'write', description: 'Change one timeline item. Only the fields you send change.' + UNITS, inputSchema: obj({ id: id('timeline item'), ...MOMENT }, ['id']),
     call: ({ id, ...b }) => ({ method: 'PATCH', path: `/api/event/day/moments/${enc(id)}`, body: b }) },
-  { name: 'delete_moment', cls: 'write', description: 'Delete one timeline item, with its supplier tasks and music cues. Must-take photos on it are kept, unlinked.' + DELETE_ASK, inputSchema: obj({ id: id('timeline item') }, ['id']),
+  { name: 'delete_moment', cls: 'write', ask: true, description: 'Delete one timeline item, with its supplier tasks and music cues. Must-take photos on it are kept, unlinked.' + DELETE_ASK, inputSchema: obj({ id: id('timeline item'), confirm: CONFIRM }, ['id']),
     call: a => ({ method: 'DELETE', path: `/api/event/day/moments/${enc(a.id)}` }) },
   { name: 'shift_plan', cls: 'sensitive', description: 'Running late (or early): move this item and everything after it by mins. Pinned items and items already in the past stay. Suppliers whose pages are shared are told. Two steps: call without confirm to get a preview of the moves and who will be emailed, show it to the couple, then call again with the same arguments and the confirm from the preview (valid 10 minutes, once). Make the second call only after the couple says yes. The second call returns what moved and any clashes. Undo with undo_shift.',
     inputSchema: obj({ moment_id: id('timeline item to start from'), mins: int('Minutes to shift, -120 to 240, not 0', -120, 240), confirm: CONFIRM }, ['moment_id', 'mins']),
@@ -78,7 +79,7 @@ const RAW: Omit<Tool, 'annotations'>[] = [
     call: ({ email, ...a }) => ({ method: 'POST', path: '/api/event/day/suppliers', body: a }), out: j => ({ id: j.id }) },
   { name: 'update_supplier', cls: 'write', description: 'Change a supplier\'s details or agreed price (price_c in minor units, price_cur an ISO code). Email cannot be changed here.', inputSchema: obj({ id: id('supplier'), ...SUPPLIER, price_c: int('Agreed price in minor units (cents for EUR or USD; whole rupiah for IDR, whole yen for JPY)', 0), price_cur: str('ISO currency code of the price') }, ['id']),
     call: ({ id, email, ...b }) => ({ method: 'PATCH', path: `/api/event/day/suppliers/${enc(id)}`, body: b }) },
-  { name: 'delete_supplier', cls: 'write', description: "Delete one supplier. Their phone page stops working and their call times and timeline tasks go. Their budget line stays, unlinked." + DELETE_ASK, inputSchema: obj({ id: id('supplier') }, ['id']),
+  { name: 'delete_supplier', cls: 'write', ask: true, description: "Delete one supplier. Their phone page stops working and their call times and timeline tasks go. Their budget line stays, unlinked." + DELETE_ASK, inputSchema: obj({ id: id('supplier'), confirm: CONFIRM }, ['id']),
     call: a => ({ method: 'DELETE', path: `/api/event/day/suppliers/${enc(a.id)}` }) },
   { name: 'get_budget', cls: 'read', description: 'Budget lines with planned and actual amounts, payments with due dates and paid status, receipt names, the home currency and exchange rates.' + UNITS, inputSchema: obj({}),
     call: () => ({ method: 'GET', path: '/api/event/budget' }) },
@@ -86,13 +87,13 @@ const RAW: Omit<Tool, 'annotations'>[] = [
     call: a => ({ method: 'POST', path: '/api/event/budget/lines', body: a }) },
   { name: 'update_budget_line', cls: 'write', description: 'Change a budget line. To change its currency, send planned_c and actual_c again in the new currency.' + UNITS, inputSchema: obj({ id: id('budget line'), ...LINE }, ['id']),
     call: ({ id, ...b }) => ({ method: 'PATCH', path: `/api/event/budget/lines/${enc(id)}`, body: b }) },
-  { name: 'delete_budget_line', cls: 'write', description: 'Delete one budget line with its payments and receipts.' + DELETE_ASK, inputSchema: obj({ id: id('budget line') }, ['id']),
+  { name: 'delete_budget_line', cls: 'write', ask: true, description: 'Delete one budget line with its payments and receipts.' + DELETE_ASK, inputSchema: obj({ id: id('budget line'), confirm: CONFIRM }, ['id']),
     call: a => ({ method: 'DELETE', path: `/api/event/budget/lines/${enc(a.id)}` }) },
   { name: 'add_payment', cls: 'write', description: 'Add a payment (deposit, balance...) to a budget line.' + UNITS, inputSchema: obj({ line_id: id('budget line'), ...PAYMENT }, ['line_id', 'amount_c']),
     call: a => ({ method: 'POST', path: '/api/event/budget/payments', body: a }) },
   { name: 'update_payment', cls: 'write', description: 'Change a payment: amount, label, due date, or mark it paid or unpaid.' + UNITS, inputSchema: obj({ id: id('payment'), ...PAYMENT }, ['id']),
     call: ({ id, ...b }) => ({ method: 'PATCH', path: `/api/event/budget/payments/${enc(id)}`, body: b }) },
-  { name: 'delete_payment', cls: 'write', description: 'Delete one payment record. It moves no money.' + DELETE_ASK, inputSchema: obj({ id: id('payment') }, ['id']),
+  { name: 'delete_payment', cls: 'write', ask: true, description: 'Delete one payment record. It moves no money.' + DELETE_ASK, inputSchema: obj({ id: id('payment'), confirm: CONFIRM }, ['id']),
     call: a => ({ method: 'DELETE', path: `/api/event/budget/payments/${enc(a.id)}` }) },
   { name: 'get_seating', cls: 'read', description: 'The seating plan: tables (with seats and how many are seated) and guests (with their table id, or null if unseated), plus rev. Send rev back to update_seating.', inputSchema: obj({}),
     call: () => ({ method: 'GET', path: '/api/event/seating' }),
@@ -205,14 +206,18 @@ export async function serveMcp(req: Request, env: Env, ev: Event, scope: Scope):
           await env.DB.prepare('UPDATE events SET mcp_calls = mcp_calls + 1, mcp_first_at = COALESCE(mcp_first_at, ?) WHERE id=?').bind(now(), ev.id).run();
         };
         try {
-          const two = t.cls === 'sensitive', { confirm, ...rest } = args, argsHash = two ? await sha256(canon(rest)) : '';
+          const two = t.cls === 'sensitive' || !!t.ask, { confirm, ...rest } = args, argsHash = two ? await sha256(canon(rest)) : '';
+          if (t.ask && confirm === undefined) { // nothing to dry-run: the preview is the request itself
+            const c = await mintConfirm(env, 600, { event_id: ev.id, tool: t.name, args_hash: argsHash, fp: '' });
+            return ok(text({ preview: { will_delete: t.name.slice(7), id: rest.id }, confirm: c, next: NEXT }));
+          }
           const r = await t.call(two ? rest : args, ev); // may refuse with an HttpError, reported below like a handler error
           let body = r.body as Record<string, unknown> | undefined;
           if (two && confirm === undefined) body = { ...body, dry: true };
           else if (two) { // claim first: a mismatch still uses the confirm up
             const row = typeof confirm === 'string' && confirm.length <= 100 ? await claim(env, await secretHash(env, 'confirm:' + confirm), 'confirm') : null;
             if (!row || row.event_id !== ev.id || row.tool !== t.name || row.args_hash !== argsHash) fail(409, 'plan_changed', STALE);
-            body = { ...body, fp: row!.fp }; // the handler refuses if the plan it would run now has another fingerprint
+            if (!t.ask) body = { ...body, fp: row!.fp }; // the handler refuses if the plan it would run now has another fingerprint
           }
           const inner = new Request(env.APP_URL + r.path, { method: r.method, headers: { 'content-type': 'application/json', ...r.headers }, body: body === undefined ? undefined : JSON.stringify(body) });
           const res = await handleApi(inner, env, ev), j: any = await res.json();

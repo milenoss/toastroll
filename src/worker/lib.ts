@@ -169,16 +169,34 @@ export class HttpError extends Error { constructor(public status: number, public
 export const fail = (status: number, code: string, message: string): never => { throw new HttpError(status, code, message); };
 export const OFFLINE = "Couldn't reach Toast Roll. Check your connection and try again.";
 
+// the body as text, refused once it passes max bytes, so a huge or chunked body is never held in memory whole
+export async function readText(req: Request, max = 300_000) {
+  if (Number(req.headers.get('content-length')) > max) fail(413, 'too_large', 'That request is too large.');
+  if (!req.body) return '';
+  const reader = req.body.getReader(), dec = new TextDecoder();
+  let out = '';
+  for (let n = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) return out + dec.decode();
+    if ((n += value.byteLength) > max) { await reader.cancel(); fail(413, 'too_large', 'That request is too large.'); }
+    out += dec.decode(value, { stream: true });
+  }
+}
+// the sign-in code from "Authorization: Bearer <code>", normalised (spaces, dashes, case)
+export const bearer = (req: Request) => norm((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
 export function ipKey(req: Request) {
   const ip = req.headers.get('cf-connecting-ip') || 'local';
-  return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') + '::/64' : ip;
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.split('::'), h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+  const full = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h; // expand "::" to its zero groups
+  return full.slice(0, 4).map(g => (parseInt(g, 16) || 0).toString(16)).join(':') + '::/64';
 }
-// fixed-window hourly limiter in D1 (backend §5)
-export async function hourly(env: Env, key: string, max: number, window = 3600) {
+// fixed-window hourly limiter in D1 (backend §5); step: how much this call counts (bytes, for upload claims)
+export async function hourly(env: Env, key: string, max: number, window = 3600, step = 1) {
   const w = now() - (now() % window);
-  const r = await env.DB.prepare(`INSERT INTO rl (key, window_start, count) VALUES (?1, ?2, 1)
-    ON CONFLICT(key) DO UPDATE SET count = CASE WHEN window_start = ?2 THEN count + 1 ELSE 1 END, window_start = ?2
-    RETURNING count`).bind(key, w).first<{ count: number }>();
+  const r = await env.DB.prepare(`INSERT INTO rl (key, window_start, count) VALUES (?1, ?2, ?3)
+    ON CONFLICT(key) DO UPDATE SET count = CASE WHEN window_start = ?2 THEN count + ?3 ELSE ?3 END, window_start = ?2
+    RETURNING count`).bind(key, w, step).first<{ count: number }>();
   if ((r?.count ?? 0) > max) fail(429, 'too_many', 'Too many attempts. Wait a while and try again.');
 }
 // read-only: 429 when this window already holds max counts (the next hourly() would go over); counts nothing

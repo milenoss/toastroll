@@ -2,9 +2,13 @@ export type Moment = { id: string; day: string; start_min: number; planned_min: 
 
 export const wall = (day: string, min: number) => Date.parse(day + 'T00:00:00Z') / 60000 + min;
 
+// one formatter per time zone: building one costs far more than using it, and Replay calls this once per photo
+const fmts = new Map<string, Intl.DateTimeFormat>();
 export function venueNow(tz: string, ms = Date.now()) {
   const p: Record<string, number> = {};
-  for (const x of new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(ms))
+  let f = fmts.get(tz);
+  if (!f) fmts.set(tz, f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }));
+  for (const x of f.formatToParts(ms))
     if (x.type !== 'literal') p[x.type] = +x.value;
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 60000;
 }

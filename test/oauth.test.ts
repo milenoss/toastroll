@@ -647,6 +647,17 @@ describe('oauth token and revoke', { timeout: 30_000 }, () => {
     expect((await grantOf(k.refresh_token)).revoked_at).toBeNull();
   });
 
+  it('a database error while saving the new pair releases the refresh token, so the retry works and the grant stays', async () => {
+    const j = await tokensFor(), real = env.DB;
+    let failed = false; // the batch that writes the new pair fails once
+    env.DB = { prepare: (q: string) => real.prepare(q), batch: async (st: any[]) => { if (!failed && st.length >= 3) { failed = true; throw new Error('D1 overloaded'); } return real.batch(st); } } as any;
+    const r = await refresh(j.refresh_token).catch(() => null).finally(() => { env.DB = real; });
+    expect(failed).toBe(true); expect(r?.status ?? 500).toBe(500);
+    expect((await row(j.refresh_token)).used_at).toBeNull();
+    expect((await refresh(j.refresh_token)).status).toBe(200);
+    expect((await grantOf(j.refresh_token)).revoked_at).toBeNull();
+  });
+
   it('refresh retry within 30s (the response was lost): a new pair, the lost pair stops working, grant kept', async () => {
     const j = await tokensFor();
     const k = await (await refresh(j.refresh_token)).json() as any; // pretend this answer never arrived

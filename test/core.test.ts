@@ -1,12 +1,27 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { getPlatformProxy } from 'wrangler';
-import { genCode, norm, ALPHA, stateOf, expiryFor, validDate, fileType, photoId, hmacHex, now, DAY, sendEmail, type Event, type Env } from '../src/worker/lib';
+import { genCode, norm, ALPHA, stateOf, expiryFor, validDate, fileType, photoId, hmacHex, now, DAY, sendEmail, ipKey, readText, HttpError, type Event, type Env } from '../src/worker/lib';
 import { createCheckout, unlock, verifyStripe, webhook } from '../src/worker/stripe';
 import { uploadedAt } from '../src/worker/cron';
 
 // runCron fetches exchange rates (and R2/email in principle): keep it off the network
 const noRates = () => vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 503 }));
+describe('request limits', () => {
+  const at = (ip: string) => ipKey(new Request('http://x', { headers: { 'cf-connecting-ip': ip } }));
+  it('keys IPv6 by its /64, however the address is written', () => {
+    expect(at('2001:db8::1:2:3:4')).toBe(at('2001:db8::9:2:3:4')); // same /64, "::" inside the first four groups
+    expect(at('2001:db8:0:0:1:2:3:4')).toBe('2001:db8:0:0::/64');
+    expect(at('2001:db8:0:5::1')).not.toBe(at('2001:db8:0:6::1'));
+    expect(at('2001:0db8::1')).toBe(at('2001:db8::2'));
+    expect(at('203.0.113.9')).toBe('203.0.113.9');
+  });
+  it('refuses a body past the limit, even one sent without a length', async () => {
+    const big = new ReadableStream({ start(c) { for (let i = 0; i < 5; i++) c.enqueue(new Uint8Array(100)); c.close(); } });
+    await expect(readText(new Request('http://x', { method: 'POST', body: big, duplex: 'half' } as any), 300)).rejects.toBeInstanceOf(HttpError);
+    expect(await readText(new Request('http://x', { method: 'POST', body: 'héllo' }), 300)).toBe('héllo');
+  });
+});
 describe('codes and tokens', () => {
   it('generates codes from the alphabet and normalises input', () => {
     const c = genCode(12);
@@ -97,6 +112,25 @@ describe('payments against local D1', () => {
     expect(await unlock(env, await ev('e1'), paid('e1', 'pi_1'))).toBe(false); // reload of the success URL
     expect(await unlock(env, await ev('e1'), paid('e1', 'pi_2'))).toBe(true);  // a fresh payment works
   });
+  it('two refunded payments: neither session can unlock again (every refund is remembered)', async () => {
+    for (const id of ['e3']) await env.DB.prepare("INSERT INTO events (id, names, date, email, admin_code_hash, guest_code, created_at) VALUES (?, 'A & B', '2027-06-12', 'a@x', 'he3', 'Ge3', 0)").bind(id).run();
+    for (const pi of ['pi_r1', 'pi_r2']) {
+      expect(await unlock(env, await ev('e3'), paid('e3', pi))).toBe(true);
+      await hook('charge.refunded', { amount: 3900, amount_refunded: 3900, payment_intent: pi });
+    }
+    expect((await ev('e3')).refunded_pi).toBe('pi_r1 pi_r2');
+    expect(await unlock(env, await ev('e3'), paid('e3', 'pi_r1'))).toBe(false);
+    expect(await unlock(env, await ev('e3'), paid('e3', 'pi_r2'))).toBe(false);
+    expect(stateOf(await ev('e3'))).toBe('unpaid');
+  });
+  it('a lost dispute ends the album as expired, so the usual deletion follows', async () => {
+    await env.DB.prepare("INSERT INTO events (id, names, date, email, admin_code_hash, guest_code, created_at) VALUES ('e4', 'A & B', '2027-06-12', 'a@x', 'he4', 'Ge4', 0)").run();
+    await unlock(env, await ev('e4'), paid('e4', 'pi_d4'));
+    await hook('charge.dispute.created', { payment_intent: 'pi_d4' });
+    expect(stateOf(await ev('e4'))).toBe('frozen');
+    await hook('charge.dispute.closed', { payment_intent: 'pi_d4', status: 'lost' });
+    expect(stateOf(await ev('e4'))).toBe('expired');
+  });
   it('refund after the first photo keeps access', async () => {
     await env.DB.prepare('UPDATE events SET first_photo_at=1 WHERE id=?').bind('e1').run();
     await hook('charge.refunded', { amount: 3900, amount_refunded: 3900, payment_intent: 'pi_2' });
@@ -104,8 +138,6 @@ describe('payments against local D1', () => {
   });
   it('a dispute freezes uploads; a forged webhook is refused', async () => {
     await hook('charge.dispute.created', { payment_intent: 'pi_2' });
-    expect(stateOf(await ev('e1'))).toBe('frozen');
-    await hook('charge.dispute.closed', { payment_intent: 'pi_2', status: 'lost' });
     expect(stateOf(await ev('e1'))).toBe('frozen');
     await hook('charge.dispute.closed', { payment_intent: 'pi_2', status: 'won' }); // won: the album opens again
     expect(stateOf(await ev('e1'))).toBe('open');

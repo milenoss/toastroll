@@ -96,6 +96,12 @@ describe('capture time through upload, adoption and backfill', () => {
   afterAll(() => proxy?.dispose());
   afterEach(() => vi.restoreAllMocks());
 
+  it('one address can claim at most 10 GB per half hour, so it cannot block the other guests', async () => {
+    const claim = () => call('POST', '/e/ABCDEFGH/upload-url', { body: { name: 'v.mp4', type: 'video/mp4', size: 1e9 } });
+    for (let i = 0; i < 10; i++) expect((await claim()).status).toBe(200);
+    expect(await claim()).toMatchObject({ status: 429, j: { error: 'too_many' } });
+    await env.DB.batch([env.DB.prepare("DELETE FROM pending_uploads WHERE event_id='r1'"), env.DB.prepare("DELETE FROM rl WHERE key LIKE 'ubytes:%'")]);
+  });
   it('upload-url keeps the client time, upload-complete resolves it in the venue zone', async () => {
     const at = now() - 7200, local = new Date((at + 8 * 3600) * 1000).toISOString().slice(0, 19); // Makassar is UTC+8, no DST
     const u = await call('POST', '/e/ABCDEFGH/upload-url', { body: { name: 'a.jpg', type: 'image/jpeg', size: 100, taken: { src: 'exif', local } } });

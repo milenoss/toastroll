@@ -374,6 +374,13 @@ describe('business plans API', () => {
     expect(await one<any>("SELECT plan, paid_at FROM events WHERE id='solo'")).toEqual({ plan: 'full', paid_at: 100 }); // the refund cannot relock a business wedding
     expect((await call('POST', '/event/org/join', { ...solo, body: { code: (await mk()).code } })).j.error).toBe('has_org');
     expect((await call('POST', '/event/org/join', { code: W.code, body: { code: j1.code } })).j.error).toBe('join_invalid'); // used
+    // two codes sent at once: one links the wedding, the other is refused and stays good
+    await insertEvent('jr', null, day(40)); await env.DB.prepare('UPDATE events SET admin_code_hash=? WHERE id=?').bind(await hmacHex('pep', 'JRACEJRACEJR'), 'jr').run();
+    const [ca, cb] = [(await mk()).code, (await mk()).code];
+    const both = await Promise.all([ca, cb].map(code => call('POST', '/event/org/join', { code: 'JRACEJRACEJR', body: { code } })));
+    expect(both.map(r => r.status).sort()).toEqual([200, 409]);
+    const lost = [ca, cb][both.findIndex(r => r.status === 409)];
+    expect((await one<any>('SELECT used_at FROM org_joins WHERE code=?', lost)).used_at).toBeNull();
     // expired, trial, cap, canceled
     await insertEvent('j2', null, day(50)); await env.DB.prepare('UPDATE events SET paid_at=NULL, expires_at=NULL, plan=NULL, admin_code_hash=? WHERE id=?').bind(await hmacHex('pep', 'JTWOJTWOJTWO'), 'j2').run();
     const j2 = await mk();
@@ -613,6 +620,13 @@ describe('business plans API', () => {
     expect((await row()).kind).toBe('planner'); // an unknown price never changes the kind
     for (const s of ['canceled', 'incomplete_expired', 'paused']) { await hook('customer.subscription.updated', subEvt(s), t0 + 80); expect((await row()).sub_status).toBe('canceled'); await hook('invoice.paid', { customer: 'cus_1' }, t0 + 90); await env.DB.prepare('UPDATE orgs SET stripe_at=0 WHERE id=?').bind(S.id).run(); }
     expect((await hook('customer.subscription.updated', { ...subEvt('active'), id: 'sub_x', customer: 'cus_unknown', metadata: {} }, t0 + 100)).status).toBe(200); // not ours: acknowledged
+    // a bill from an older subscription, or any bill once cancelled, never changes the status
+    await env.DB.prepare("UPDATE orgs SET sub_status='active', stripe_sub='sub_1', stripe_at=0 WHERE id=?").bind(S.id).run();
+    await hook('invoice.payment_failed', { customer: 'cus_1', subscription: 'sub_old' }, t0 + 101);
+    expect((await row()).sub_status).toBe('active');
+    await env.DB.prepare("UPDATE orgs SET sub_status='canceled', stripe_at=0 WHERE id=?").bind(S.id).run();
+    await hook('invoice.paid', { customer: 'cus_1', subscription: 'sub_1' }, t0 + 102);
+    expect((await row()).sub_status).toBe('canceled');
     // only the latest subscription counts, and a live one blocks a second checkout (no double billing)
     await env.DB.prepare("UPDATE orgs SET sub_status='active', stripe_at=0 WHERE id=?").bind(S.id).run();
     await hook('customer.subscription.deleted', { ...subEvt('canceled'), id: 'sub_old' }, t0 + 105);

@@ -1,6 +1,6 @@
 // Planner and venue plans
 import {
-  type Env, type Event, DAY, now, genCode, norm, fmtAdmin, randId, hmacHex, sha256, stateOf, validDate, dateEpoch, expiryFor,
+  type Env, type Event, DAY, now, bearer, genCode, norm, fmtAdmin, randId, hmacHex, sha256, stateOf, validDate, dateEpoch, expiryFor,
   cleanName, json, fail, ipKey, hourly, sendEmail, operator, turnstileOk, r2, r2Put, imageSize,
 } from './lib';
 import { type Ctx, admin, failedCode, validEmail, unlockSql } from './api';
@@ -17,7 +17,6 @@ export const ORG_WORDS = ['Hosted at', 'Planned by', 'Welcome to'];
 // six fixed brand colours, each at least 4.5:1 against white (white text sits on the brand bar and the photo button)
 export const ORG_COLORS = ['#2c2c26', '#9f1239', '#9a3412', '#166534', '#1e40af', '#6b21a8'];
 const STAFF_MAX = { planner: 2, venue: 5 }, PLANNER_CAP = 15, VENUE_CAP = 50, LOGO_MAX = 500_000, LOGO_PX = 1024;
-const bearer = (c: Ctx) => norm((c.req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
 const today = () => new Date(now() * 1000).toISOString().slice(0, 10);
 const logoV = (key: string) => key.slice(key.lastIndexOf('-') + 1, key.lastIndexOf('.'));
 const logoUrl = (o: { id: string; logo_key: string | null }) => o.logo_key ? `/api/org/${o.id}/logo?v=${logoV(o.logo_key)}` : null; // ?v changes with each upload, so the file can be cached for good
@@ -27,7 +26,7 @@ const meView = (m: Member) => ({ id: m.id, name: m.name, email: m.email, role: m
 // ---- sign-in ----
 // the member behind the Bearer code, or null (never throws, never counts a failure)
 export async function memberLookup(c: Ctx) {
-  const code = bearer(c);
+  const code = bearer(c.req);
   if (code.length !== 12) return null;
   const m = await c.env.DB.prepare('SELECT * FROM org_members WHERE code_hash=? AND removed_at IS NULL').bind(await hmacHex(c.env.PEPPER, code)).first<Member>();
   const org = m && await c.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(m.org_id).first<Org>();
@@ -335,7 +334,9 @@ export function registerOrg(on: (m: string, p: string, h: (c: Ctx) => Promise<Re
     for (let i = 0; ; i++) {
       const code = genCode(12);
       try {
-        await DB.prepare('UPDATE events SET admin_code_hash=?, email=? WHERE id=? AND admin_seen_at IS NULL').bind(await hmacHex(c.env.PEPPER, code), email, ev!.id).run();
+        const r = await DB.prepare('UPDATE events SET admin_code_hash=?, email=? WHERE id=? AND admin_seen_at IS NULL').bind(await hmacHex(c.env.PEPPER, code), email, ev!.id).run();
+        // the couple signed in meanwhile: nothing was stored, so no code goes out
+        if (!r.meta.changes) fail(409, 'signed_in', 'This couple has already signed in. They can use "Forgot your code?" on the sign-in page.');
         return json({ ok: true, email_sent: await sendEmail(c.env, email, 'Your Toast Roll admin code', `${org.name} set up your wedding plan for ${ev!.names} on Toast Roll. Your admin code is:\n\n${fmtAdmin(code)}\n\nKeep it safe: it's the key to your plan.`) });
       } catch (e) { if (i >= 4 || !String(e).includes('UNIQUE')) throw e; }
     }
@@ -385,10 +386,15 @@ export function registerOrg(on: (m: string, p: string, h: (c: Ctx) => Promise<Re
     // a paying business makes the plan free: the couple's own payments are detached first, so the operator's hand refund cannot relock the wedding
     // admin_seen_at: the couple already holds their code, so a member can never "resend" it away from them
     const link = free ? DB.prepare(`UPDATE events SET org_id=?1, admin_seen_at=COALESCE(admin_seen_at, ?2), plan='full', paid_at=COALESCE(paid_at, ?2), expires_at=COALESCE(expires_at, ?3),
-      refunded_pi=COALESCE(stripe_payment_intent, refunded_pi), stripe_payment_intent=NULL, refunded_upgrade_pi=COALESCE(upgrade_pi, refunded_upgrade_pi), upgrade_pi=NULL WHERE id=?4`)
+      refunded_pi=NULLIF(TRIM(COALESCE(refunded_pi, '') || ' ' || COALESCE(stripe_payment_intent, '')), ''), stripe_payment_intent=NULL,
+      refunded_upgrade_pi=NULLIF(TRIM(COALESCE(refunded_upgrade_pi, '') || ' ' || COALESCE(upgrade_pi, '')), ''), upgrade_pi=NULL WHERE id=?4 AND org_id IS NULL`)
       .bind(org.id, t, expiryFor(t, ev.date), ev.id)
-      : DB.prepare('UPDATE events SET org_id=?, admin_seen_at=COALESCE(admin_seen_at, ?) WHERE id=?').bind(org.id, t, ev.id);
-    try { await DB.batch([link, ...capGuard(c.env, org)]); }
+      : DB.prepare('UPDATE events SET org_id=?, admin_seen_at=COALESCE(admin_seen_at, ?) WHERE id=? AND org_id IS NULL').bind(org.id, t, ev.id);
+    try {
+      // AND org_id IS NULL: two codes sent at once, only the first links the wedding; the other code stays good
+      const [r] = await DB.batch([link, ...capGuard(c.env, org)]);
+      if (!r.meta.changes) { await DB.prepare('UPDATE org_joins SET used_at=NULL WHERE code=?').bind(code).run(); fail(409, 'has_org', 'This wedding is already with a planner or venue.'); }
+    }
     catch (e) {
       if (!overCap(e)) throw e;
       await DB.prepare('UPDATE org_joins SET used_at=NULL WHERE code=?').bind(code).run(); // the code stays good, as for a refusal above
