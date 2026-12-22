@@ -105,7 +105,7 @@ export const SPEECHES: Speech[] = [
       'And then there was [second story], which taught me that [what it shows about him].',
       'But behind all that, [groom’s name] is [sincere quality]. When [moment you needed a friend], he [what he did].',
       'Then he met [partner’s name]. I knew it was serious when [specific sign].',
-      '[Partner’s name], [something warm and specific about them]. We all think you’re [quality], and [groom’s name] is a better man for knowing you.',
+      '[Partner’s name], [something warm and specific about them]. We all think you’re [quality you admire in them], and [groom’s name] is a better man for knowing you.',
       '[Optional: I have a few messages from people who couldn’t be here today… read two or three.]',
       'So please stand and raise your glasses to the newlyweds: to [names]!',
     ],
@@ -155,9 +155,9 @@ export const SPEECHES: Speech[] = [
   },
   {
     path: '/guides/groom-speech', short: 'Groom',
-    title: 'Groom Speech: Template, Who to Thank & Tips · Toast Roll',
+    title: 'Groom Speech Writer & Template: Who to Thank · Toast Roll',
     h1: 'Groom speech: template and who to thank',
-    description: 'How to write a groom speech: a clear structure, a fill-in template, the full list of people to thank, how long to speak and tips for delivering it well.',
+    description: 'Free groom speech writer: fill in the blanks and the speech writes itself. Plus a clear structure, the full list of people to thank and tips for delivery.',
     lead: 'The groom’s speech is mostly thank-yous, which makes it the easiest speech of the day to write and the easiest to get wrong by forgetting someone. Here’s a structure, a fill-in template, and the full list of people to thank, in order, plus how to make the part about your partner sound like you.',
     intro: [
       'In the traditional British order, the groom speaks second: after the father of the bride and before the best man. He replies to the father of the bride on behalf of the couple, thanks everyone who made the day happen, says something about his new wife or husband, and toasts the bridesmaids, which hands over to the best man.',
@@ -174,10 +174,10 @@ export const SPEECHES: Speech[] = [
     template: [
       'Thank you, [father of the bride’s name], for those kind words, and for welcoming me into your family.',
       'On behalf of my wife/husband and me, thank you all for being here today. [Short line about guests who travelled.]',
-      '[Partner’s parents’ names], thank you for [what they did], and for raising [partner’s name]. I promise to [light promise].',
+      '[Partner’s parents’ names], thank you for [what your partner’s parents did], and for raising [partner’s name]. I promise to [light promise].',
       'Mum and Dad, thank you for [what they did for you, specifically]. I wouldn’t be standing here without you.',
       'Thank you to [anyone else who helped or contributed], and to [venue or suppliers who went above and beyond].',
-      'To our bridesmaids, [names]: thank you for [what they did]. To [best man’s name], thank you for [what he did]. I’m slightly nervous about what you’re about to say. And to our ushers, [names], thank you for [what they did].',
+      'To our bridesmaids, [bridesmaids’ names]: thank you for [what the bridesmaids did]. To [best man’s name], thank you for [what he did]. I’m slightly nervous about what you’re about to say. And to our ushers, [ushers’ names], thank you for [what the ushers did].',
       'Most of all, [partner’s name]. When we met at [place], [what you noticed]. Since then [what you love, with one small example].',
       'Today, [what this day means to you].',
       'Please stand and raise your glasses to [the bridesmaids / our wedding party]. To [the bridesmaids]!',

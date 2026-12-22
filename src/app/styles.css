@@ -255,10 +255,14 @@ form.stack { display: grid; gap: 16px; }
 .sheet-list { display: grid; gap: 8px; }
 .toast.undo { display: flex; gap: 12px; align-items: center; }
 .toast.undo .link { color: var(--hi); margin: -14px 0; }
-.print-sheet, .print-plan, .print-rundown, .print-qr, .print-tables, .print-places, .print-checklist { display: none; }
+.print-sheet, .print-plan, .print-rundown, .print-qr, .print-tables, .print-places, .print-checklist, .print-speech, .print-sign { display: none; }
 @media print {
   #root { display: none !important; } /* printouts are portalled to <body>, so the app adds no blank pages */
-  body:not([data-print=plan]) .print-plan, body:not([data-print=cards]) .print-sheet, body:not([data-print=rundown]) .print-rundown, body:not([data-print=qr]) .print-qr, body:not([data-print=tables]) .print-tables, body:not([data-print=places]) .print-places, body:not([data-print=checklist]) .print-checklist { display: none !important; }
+  body:not([data-print=plan]) .print-plan, body:not([data-print=cards]) .print-sheet, body:not([data-print=rundown]) .print-rundown, body:not([data-print=qr]) .print-qr, body:not([data-print=tables]) .print-tables, body:not([data-print=places]) .print-places, body:not([data-print=checklist]) .print-checklist, body:not([data-print=speech]) .print-speech, body:not([data-print=sign]) .print-sign { display: none !important; }
+  .print-speech { display: block; font: 13pt/1.6 Georgia, serif; color: #000; }
+  .print-speech p { margin: 0 0 10pt; }
+  .print-sign { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12mm; height: 250mm; text-align: center; color: #000; font-family: Georgia, serif; break-inside: avoid; }
+  .print-sign .s1 { font-size: 26pt; } .print-sign .s2 { font: 700 44pt/1.1 Georgia, serif; } /* size set from the hashtag length so it stays on one line */ .print-sign .s3 { font-size: 18pt; }
   .print-qr { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; align-items: center; justify-items: center; }
   .print-qr img { width: 80mm; max-width: 100%; height: auto; break-inside: avoid; } /* one printout at a time */
   .print-rundown { display: block; font: 10pt var(--mono); color: #000; }
@@ -293,7 +297,7 @@ form.stack { display: grid; gap: 16px; }
 
 .tcard { color: var(--ink); }
 .mark { text-decoration: none; color: inherit; }
-.toast { z-index: 30; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+.toast { z-index: 60; /* above the cookie bar (50), so Undo stays tappable before a cookie choice */ bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .sheet ~ .toast, body:has(.sheet) .toast { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); }
 .card .pr { height: 3px; background: var(--bone); border-radius: 2px; overflow: hidden; }
 .card .pr i { display: block; height: 100%; background: var(--carbon); transition: width .2s linear; }
@@ -1153,3 +1157,13 @@ a.hub-row:hover i { color: var(--ink); }
 /* Share or print sheet: one action per row, full width on a phone */
 .share-acts { display: grid; gap: 10px; justify-items: start; }
 @media (max-width: 640px) { .share-acts > .btn { width: 100%; justify-content: center; } }
+/* speech writer on the speech guides */
+.sw { display: grid; gap: 16px; }
+.sw-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px 16px; }
+.sw .field label { text-transform: none; font-size: 13px; }
+.sw .field textarea { resize: vertical; }
+.sw-out b { font-weight: 600; }
+.sw-hint { color: var(--lichen); font-style: italic; }
+.sw .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw .field label::first-letter { text-transform: uppercase; }
+.sw .field { align-content: start; }
