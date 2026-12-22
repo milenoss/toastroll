@@ -5,8 +5,8 @@ import { isCouple } from './dayapi';
 import { venueNow } from './dayplan';
 
 export const PAPERS = ['dusk', 'olive', 'plum', 'ivory'];
-export type Settings = { line: string; msg: string; by: string; time: string; paper: string; ask: { meal: boolean; diet: boolean; song: boolean }; meals: string[] };
-export type Person = { name: string; yes: boolean; meal: string; diet: string };
+export type Settings = { line: string; msg: string; by: string; time: string; paper: string; ask: { diet: boolean; song: boolean } };
+export type Person = { name: string; yes: boolean; diet: string };
 export type Reply = { people: Person[]; plus: Person | null; song: string; note: string };
 type Link = { id: string; name: string; note: string };
 type Seats = { map: Record<string, Link>; full?: boolean; kept?: string[] };
@@ -26,7 +26,7 @@ export function settingsOf(ev: Event): Settings {
   const s = JSON.parse(ev.invite_json || '{}');
   const by = s.by || iso(Math.max(now(), dateEpoch(ev.date) - 56 * DAY)); // 8 weeks before, never in the past
   return { line: s.line ?? 'and we’d love you there', msg: s.msg ?? '', by: by > ev.date ? ev.date : by, time: s.time ?? '', paper: PAPERS.includes(s.paper) ? s.paper : 'dusk',
-    ask: { meal: !!s.ask?.meal, diet: s.ask?.diet ?? true, song: s.ask?.song ?? true }, meals: Array.isArray(s.meals) ? s.meals : [] };
+    ask: { diet: s.ask?.diet ?? true, song: s.ask?.song ?? true } };
 }
 // plain text only: links are taken out, so an invitation can't carry someone else's link (docs/rsvp.md, review 14)
 const plain = (v: unknown, max: number) => cleanNote(v, max).replace(/\b(?:https?:\/\/|www\.)\S+/gi, '').replace(/[ \t]{2,}/g, ' ').trim();
@@ -35,11 +35,9 @@ function cleanSettings(ev: Event, b: any): Settings {
   if (b.by !== undefined && (typeof b.by !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.by) || b.by > ev.date)) fail(400, 'by', 'Pick a reply-by date on or before the wedding.');
   if (b.time !== undefined && b.time !== '' && (typeof b.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time))) fail(400, 'time', 'Pick a start time.');
   if (b.paper !== undefined && !PAPERS.includes(b.paper)) fail(400, 'paper', 'Pick an envelope colour.');
-  if (b.meals !== undefined && (!Array.isArray(b.meals) || b.meals.length > 8)) fail(400, 'meals', 'Up to 8 dinner choices.');
   return {
     line: b.line !== undefined ? plain(b.line, 80) : s.line, msg: b.msg !== undefined ? plain(b.msg, 300) : s.msg, by: b.by ?? s.by, time: b.time ?? s.time, paper: b.paper ?? s.paper,
-    ask: b.ask ? { meal: !!b.ask.meal, diet: !!b.ask.diet, song: !!b.ask.song } : s.ask,
-    meals: b.meals !== undefined ? [...new Set((b.meals as unknown[]).map(m => txt(m, 40)).filter(Boolean))] : s.meals,
+    ask: b.ask ? { diet: !!b.ask.diet, song: !!b.ask.song } : s.ask,
   };
 }
 
@@ -51,9 +49,7 @@ export function cleanReply(b: any, names: string[], plusAllowed: boolean, s: Set
   if (!Array.isArray(b?.people) || b.people.length !== names.length) fail(400, 'reply', 'Answer for everyone on the invitation.');
   const person = (p: any, name: string): Person => {
     if (typeof p?.yes !== 'boolean') fail(400, 'reply', `Choose an answer for ${name}.`);
-    const meal = p.yes && s.ask.meal ? txt(p.meal, 40) : '';
-    if (p.yes && s.ask.meal && s.meals.length && !s.meals.includes(meal)) fail(400, 'meal', `Choose a dinner for ${name}.`);
-    return { name, yes: p.yes, meal, diet: p.yes && s.ask.diet ? txt(p.diet, 80) : '' };
+    return { name, yes: p.yes, diet: p.yes && s.ask.diet ? txt(p.diet, 80) : '' };
   };
   const people = b.people.map((p: any, i: number) => person(p, names[i]));
   let plus: Person | null = null;
@@ -65,8 +61,8 @@ export function cleanReply(b: any, names: string[], plusAllowed: boolean, s: Set
   const any = people.some((p: Person) => p.yes);
   return { people, plus, song: any && s.ask.song ? txt(b.song, 80) : '', note: cleanNote(b.note, 500) };
 }
-// "Sea bass · No nuts", within the seating note's 80 characters (the full text stays in the reply)
-export const noteOf = (p: Person) => { const n = [p.meal, p.diet].filter(Boolean).join(' · '); return [...n].length > 80 ? [...n].slice(0, 79).join('') + '…' : n; };
+// food needs become the seating note ("Vegetarian, no nuts"), within its 80 characters
+export const noteOf = (p: Person) => { const n = p.diet; return [...n].length > 80 ? [...n].slice(0, 79).join('') + '…' : n; };
 
 // A reply's effect on the seating plan. Keys are 'n0'.. for the invited names and 'plus' for the plus-one.
 // Yes: add the guest without a chair, or update name and note where the couple hasn't changed them. No: remove them if they have no chair,
@@ -338,7 +334,7 @@ export async function stopEmails(c: Ctx) {
   return json({ ok: true });
 }
 
-// cron: 90 days after the wedding, emails and the written parts of replies (food needs, song, note) go; yes/no and meals stay for the counts
+// cron: 90 days after the wedding, emails and the written parts of replies (food needs, song, note) go; yes/no stays for the counts
 export async function purgeInvites(env: Env) {
   const rows = (await env.DB.prepare(`SELECT id, reply_json FROM invites WHERE COALESCE(email_status, '') <> 'purged'
     AND event_id IN (SELECT id FROM events WHERE date < date('now', '-90 days')) LIMIT 500`).all<{ id: string; reply_json: string | null }>()).results;

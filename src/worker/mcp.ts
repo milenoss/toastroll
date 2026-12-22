@@ -94,16 +94,15 @@ const RAW: Omit<Tool, 'annotations'>[] = [
     call: ({ id, ...b }) => ({ method: 'PATCH', path: `/api/event/budget/payments/${enc(id)}`, body: b }) },
   { name: 'delete_payment', cls: 'write', description: 'Delete one payment record. It moves no money.' + DELETE_ASK, inputSchema: obj({ id: id('payment') }, ['id']),
     call: a => ({ method: 'DELETE', path: `/api/event/budget/payments/${enc(a.id)}` }) },
-  { name: 'get_rsvps', cls: 'read', description: 'Invitation replies: how many are coming, can’t come or haven’t replied, each party with its answers (name, yes or no, dinner, food needs), songs, and dinner counts for the caterer. Read only: it can’t send, edit or delete invitations.', inputSchema: obj({}),
+  { name: 'get_rsvps', cls: 'read', description: 'Invitation replies: how many are coming, can’t come or haven’t replied, each party with its answers (name, yes or no, food needs such as vegetarian or allergies), and songs. Read only: it can’t send, edit or delete invitations.', inputSchema: obj({}),
     call: () => ({ method: 'GET', path: '/api/event/invites' }),
     // never emails, links or tokens: only what the caterer and the seating plan need
     out: (j: any) => {
       const all = (i: any) => i.reply ? [...i.reply.people, ...(i.reply.plus ? [i.reply.plus] : [])] : [];
-      const ppl = j.invites.flatMap(all), meals: Record<string, number> = {};
-      for (const p of ppl) if (p.yes && p.meal) meals[p.meal] = (meals[p.meal] ?? 0) + 1;
+      const ppl = j.invites.flatMap(all);
       return { reply_by: j.settings.by, coming: ppl.filter((p: any) => p.yes).length, cant_come: ppl.filter((p: any) => !p.yes).length,
-        waiting: j.invites.filter((i: any) => !i.reply).reduce((n: number, i: any) => n + i.names.length, 0), meals,
-        parties: j.invites.map((i: any) => ({ names: i.names, status: i.reply ? 'replied' : i.sent_at ? 'sent' : 'not_sent', people: all(i).map((p: any) => ({ name: p.name, yes: p.yes, meal: p.meal, food_needs: p.diet })), song: i.reply?.song || '' })) };
+        waiting: j.invites.filter((i: any) => !i.reply).reduce((n: number, i: any) => n + i.names.length, 0),
+        parties: j.invites.map((i: any) => ({ names: i.names, status: i.reply ? 'replied' : i.sent_at ? 'sent' : 'not_sent', people: all(i).map((p: any) => ({ name: p.name, yes: p.yes, food_needs: p.diet })), song: i.reply?.song || '' })) };
     } },
   { name: 'get_seating', cls: 'read', description: 'The seating plan: tables (with seats and how many are seated) and guests (with their table id, or null if unseated), plus rev. Send rev back to update_seating.', inputSchema: obj({}),
     call: () => ({ method: 'GET', path: '/api/event/seating' }),

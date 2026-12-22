@@ -8,8 +8,8 @@ import { syncSeats, noteOf, purgeInvites, verifyToken } from '../src/worker/invi
 describe('syncSeats', () => {
   const yes = (key: string, name: string, note = '') => ({ key, name, yes: true, note }), no = (key: string, name: string) => ({ key, name, yes: false, note: '' });
   it('adds a yes without a chair, and removes them again on no while unseated', () => {
-    const a = syncSeats(null, { map: {} }, [yes('n0', 'Rosa', 'Sea bass'), no('n1', 'Theo')]);
-    expect(a.plan.guests).toEqual([{ id: a.seats.map.n0.id, name: 'Rosa', note: 'Sea bass', table: null }]);
+    const a = syncSeats(null, { map: {} }, [yes('n0', 'Rosa', 'Vegetarian'), no('n1', 'Theo')]);
+    expect(a.plan.guests).toEqual([{ id: a.seats.map.n0.id, name: 'Rosa', note: 'Vegetarian', table: null }]);
     const b = syncSeats(a.plan, a.seats, [no('n0', 'Rosa'), no('n1', 'Theo')]);
     expect(b.plan.guests).toEqual([]); expect(b.seats.map).toEqual({});
   });
@@ -21,9 +21,9 @@ describe('syncSeats', () => {
     expect(syncSeats(b.plan, b.seats, [no('n0', 'Omar')], true).plan.guests).toEqual([]);
   });
   it("updates name and note only where the couple hasn't changed them", () => {
-    const a = syncSeats(null, { map: {} }, [yes('n0', 'Rosa', 'Sea bass')]);
+    const a = syncSeats(null, { map: {} }, [yes('n0', 'Rosa', 'Vegetarian')]);
     a.plan.guests[0].note = 'Bride’s aunt';
-    const b = syncSeats(a.plan, a.seats, [yes('n0', 'Rosa M', 'Risotto')]);
+    const b = syncSeats(a.plan, a.seats, [yes('n0', 'Rosa M', 'Vegan')]);
     expect(b.plan.guests[0]).toMatchObject({ name: 'Rosa M', note: 'Bride’s aunt' });
   });
   it('adds a deleted guest again only while still a yes, and links existing seating guests', () => {
@@ -35,8 +35,9 @@ describe('syncSeats', () => {
     expect(syncSeats(gone, a.seats, [yes('n0', 'Ada', 'Vegan')]).plan.guests).toHaveLength(1);
   });
   it('fits the note in 80 characters', () => {
-    expect(noteOf({ name: 'x', yes: true, meal: 'Sea bass', diet: 'No nuts' })).toBe('Sea bass · No nuts');
-    expect([...noteOf({ name: 'x', yes: true, meal: 'M'.repeat(40), diet: 'D'.repeat(80) })]).toHaveLength(80);
+    expect(noteOf({ name: 'x', yes: true, diet: 'Vegetarian, no nuts' })).toBe('Vegetarian, no nuts');
+    expect([...noteOf({ name: 'x', yes: true, diet: 'D'.repeat(80) })]).toHaveLength(80);
+    expect([...noteOf({ name: 'x', yes: true, diet: 'D'.repeat(81) })].at(-1)).toBe('…');
   });
 });
 
@@ -63,7 +64,7 @@ describe('invitations api', () => {
   afterAll(() => proxy?.dispose());
 
   it('works on an unpaid wedding: settings, adding parties, one link each', async () => {
-    expect((await call(A, 'PUT', '/event/invite', { ask: { meal: true, diet: true, song: true }, meals: ['Sea bass', 'Risotto'], msg: 'Come! https://evil.example', by: '2099-05-01' })).j.msg).toBe('Come!');
+    expect((await call(A, 'PUT', '/event/invite', { ask: { diet: true, song: true }, msg: 'Come! https://evil.example', by: '2099-05-01' })).j.msg).toBe('Come!');
     expect((await call(A, 'PUT', '/event/invite', { by: '2100-01-01' })).status).toBe(400);
     const r = await call(A, 'POST', '/event/invites', { parties: [{ names: ['Rosa', 'Theo'], plus: false, email: 'rosa@x.com' }, { names: ['Sam'], plus: true }, { names: ['Ada'], seat_ids: ['g1'] }] });
     expect(r.status).toBe(201);
@@ -84,15 +85,14 @@ describe('invitations api', () => {
     const sam = (await list()).invites[1];
     await call(A, 'GET', '/i/' + token(sam.link));
     expect((await list()).invites[1].opened_at).toBeNull();
-    expect((await call(A, 'POST', `/i/${token(sam.link)}/reply`, { rev: 0, people: [{ yes: true, meal: 'Risotto' }] })).status).toBe(403);
+    expect((await call(A, 'POST', `/i/${token(sam.link)}/reply`, { rev: 0, people: [{ yes: true, diet: 'Vegetarian' }] })).status).toBe(403);
   });
   it('a yes goes into seating; changing to no takes them out, or warns when seated', async () => {
     const [rosa] = (await list()).invites, t = token(rosa.link);
-    expect((await call('', 'POST', `/i/${t}/reply`, { rev: 0, people: [{ yes: true, meal: 'Salmon' }, { yes: true }] })).status).toBe(400); // meal not on the list
-    const r = await call('', 'POST', `/i/${t}/reply`, { rev: 0, people: [{ yes: true, meal: 'Sea bass', diet: 'No nuts' }, { yes: true, meal: 'Risotto' }], song: 'Volare', note: 'Yay' });
+    const r = await call('', 'POST', `/i/${t}/reply`, { rev: 0, people: [{ yes: true, diet: 'No nuts' }, { yes: true }], song: 'Volare', note: 'Yay' });
     expect(r.status).toBe(200);
     let s = await seating();
-    expect(s.guests.map((g: any) => [g.name, g.note, g.table])).toEqual([['Ada', '', null], ['Rosa', 'Sea bass · No nuts', null], ['Theo', 'Risotto', null]]);
+    expect(s.guests.map((g: any) => [g.name, g.note, g.table])).toEqual([['Ada', '', null], ['Rosa', 'No nuts', null], ['Theo', '', null]]);
     expect(s.tables).toHaveLength(1);
     // stale version: refused
     expect((await call('', 'POST', `/i/${t}/reply`, { rev: 0, people: [{ yes: false }, { yes: false }] })).j.error).toBe('changed');
@@ -110,14 +110,14 @@ describe('invitations api', () => {
   it('links "Add from seating" guests instead of duplicating them, and leaves the undo point alone', async () => {
     await env.DB.prepare("UPDATE events SET seating_prev='PREV' WHERE id='v1'").run();
     const ada = (await list()).invites[2];
-    await call('', 'POST', `/i/${token(ada.link)}/reply`, { rev: 0, people: [{ yes: true, meal: 'Risotto' }] });
-    expect((await seating()).guests).toEqual([{ id: 'g1', name: 'Ada', note: 'Risotto', table: null }]);
+    await call('', 'POST', `/i/${token(ada.link)}/reply`, { rev: 0, people: [{ yes: true, diet: 'Vegetarian' }] });
+    expect((await seating()).guests).toEqual([{ id: 'g1', name: 'Ada', note: 'Vegetarian', table: null }]);
     expect((await env.DB.prepare("SELECT seating_prev FROM events WHERE id='v1'").first<any>()).seating_prev).toBe('PREV');
   });
   it('plus-one, delete my reply, and closed replies', async () => {
     const sam = (await list()).invites[1], t = token(sam.link);
-    expect((await call('', 'POST', `/i/${t}/reply`, { rev: 0, people: [{ yes: true, meal: 'Risotto' }], plus: { name: '', meal: 'Risotto' } })).j.error).toBe('plus');
-    await call('', 'POST', `/i/${t}/reply`, { rev: 0, people: [{ yes: true, meal: 'Risotto' }], plus: { name: 'Priya', meal: 'Sea bass' } });
+    expect((await call('', 'POST', `/i/${t}/reply`, { rev: 0, people: [{ yes: true, diet: 'Vegetarian' }], plus: { name: '' } })).j.error).toBe('plus');
+    await call('', 'POST', `/i/${t}/reply`, { rev: 0, people: [{ yes: true, diet: 'Vegetarian' }], plus: { name: 'Priya', diet: 'Vegan' } });
     expect((await seating()).guests.map((g: any) => g.name)).toEqual(['Ada', 'Sam', 'Priya']);
     expect((await call('', 'DELETE', `/i/${t}/reply`)).status).toBe(200);
     expect((await seating()).guests.map((g: any) => g.name)).toEqual(['Ada']);
@@ -156,7 +156,7 @@ describe('invitations api', () => {
     const rows = (await list()).invites;
     expect(rows.every((r: any) => r.email === null)).toBe(true);
     const ada = rows[2].reply;
-    expect(ada.people[0]).toMatchObject({ yes: true, meal: 'Risotto', diet: '' }); expect(ada.note).toBe('');
+    expect(ada.people[0]).toMatchObject({ yes: true, diet: '' }); expect(ada.note).toBe('');
   });
 });
 

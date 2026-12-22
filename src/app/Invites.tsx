@@ -1,15 +1,15 @@
-// The couple's Invitations tab (docs/rsvp.md): add parties, send each its own link, see replies, meal counts for the caterer.
+// The couple's Invitations tab (docs/rsvp.md): add parties, send each its own link, see replies, food needs for the caterer.
 import { useEffect, useState } from 'react';
 import { api, type EventSummary } from './api';
 import { toast, useBusy, useEditing, copyLink, ago } from './ui';
 import { Sheet } from './DayPlan';
 import { Stage } from './Stage';
 
-type Person = { name: string; yes: boolean; meal: string; diet: string };
+type Person = { name: string; yes: boolean; diet: string };
 type Reply = { people: Person[]; plus: Person | null; song: string; note: string };
 type Inv = { id: string; names: string[]; plus_allowed: boolean; email: string | null; link: string; sent_at: number | null; sent_via: string | null; opened_at: number | null;
   replied_at: number | null; reply: Reply | null; reminders: number; emailed_at: number | null; email_status: string | null; kept: string[]; seating_full: boolean; stopped: boolean };
-type Settings = { line: string; msg: string; by: string; time: string; paper: string; ask: { meal: boolean; diet: boolean; song: boolean }; meals: string[] };
+type Settings = { line: string; msg: string; by: string; time: string; paper: string; ask: { diet: boolean; song: boolean } };
 type Data = { settings: Settings; closed: boolean; verified: boolean; paused: boolean; invites: Inv[] };
 type Filter = 'all' | 'not' | 'wait' | 'yes' | 'no';
 
@@ -40,7 +40,7 @@ export function InvitesTab({ ev }: { ev: EventSummary }) {
   useEffect(() => { load(); }, []);
   if (!d) return <div className="dayplan sp"><p className="note" role={err ? 'alert' : undefined}>{err || 'Loading your invitations…'}</p>{err && <button className="btn ghost small" onClick={load}>Try again</button>}</div>;
 
-  const people = d.invites.flatMap(i => i.reply ? everyone(i) : i.names.map(name => ({ name, yes: false, meal: '', diet: '', waiting: true })));
+  const people = d.invites.flatMap(i => i.reply ? everyone(i) : i.names.map(name => ({ name, yes: false, diet: '', waiting: true })));
   const yes = people.filter(p => p.yes), no = people.filter(p => !p.yes && !('waiting' in p)), wait = people.filter(p => 'waiting' in p);
   const shown = d.invites.filter(i => f === 'all' || kind(i) === f);
   const unsentEmail = d.invites.filter(i => i.email && !i.sent_at && !i.stopped).length;
@@ -53,13 +53,12 @@ export function InvitesTab({ ev }: { ev: EventSummary }) {
   const verify = () => run(async () => { try { const r = await api<{ email_sent: boolean }>('/event/verify-email', { body: {}, admin: true }); toast(r.email_sent ? `Sent. Open the link in the email to ${ev.email}.` : 'The email didn’t send. Try again later.'); } catch (e) { toast((e as Error).message); } });
   const unseat = (i: Inv) => run(async () => { try { await api(`/event/invites/${i.id}/unseat`, { body: {}, admin: true }); await load(); toast(`Took ${list(i.kept)} off their table.`); } catch (e) { toast((e as Error).message); } });
   const csv = () => {
-    const rows = [['Party', 'Name', 'Answer', 'Dinner', 'Food needs', 'Song', 'Note'], ...d.invites.flatMap(i => i.reply
-      ? everyone(i).map(p => [i.names.join(' & '), p.name, p.yes ? 'Yes' : 'No', p.meal, p.diet, i.reply!.song, i.reply!.note])
-      : i.names.map(n => [i.names.join(' & '), n, 'Waiting', '', '', '', '']))];
+    const rows = [['Party', 'Name', 'Answer', 'Food needs', 'Song', 'Note'], ...d.invites.flatMap(i => i.reply
+      ? everyone(i).map(p => [i.names.join(' & '), p.name, p.yes ? 'Yes' : 'No', p.diet, i.reply!.song, i.reply!.note])
+      : i.names.map(n => [i.names.join(' & '), n, 'Waiting', '', '', '']))];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' }));
     a.download = 'guest-replies.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
-  const meals = new Map<string, number>(); yes.forEach(p => p.meal && meals.set(p.meal, (meals.get(p.meal) ?? 0) + 1));
   const six = yes.slice(0, 6);
 
   return (
@@ -80,7 +79,7 @@ export function InvitesTab({ ev }: { ev: EventSummary }) {
       {d.invites.filter(i => i.seating_full).map(i => <p key={i.id} className="warnbox">Seating is full. Add {list(i.names)} by hand.</p>)}
       {!d.invites.length ? <div className="empty"><span>No invitations yet.</span><span className="cap">Paste your guest list, one party per line, or bring it over from your seating plan.</span></div> : <>
         {six.length > 0 && <Stage kind="crew" wait="Calling your guests…" sync={o => { o.crew(six.map((_, i) => ({ who: FIGURES[i % FIGURES.length] }))); o.focus(-1); }} pick={() => {}}
-          labels={six.map((p, i) => ({ key: p.name + i, cls: 'crew', name: p.name, text: <><span>{p.name}</span><b>{p.meal || 'Coming'}</b></>, at: (o: any) => o.ready(i) ? o.at(i) : null, act: () => {} }))}>
+          labels={six.map((p, i) => ({ key: p.name + i, cls: 'crew', name: p.name, text: <><span>{p.name}</span><b>Coming</b></>, at: (o: any) => o.ready(i) ? o.at(i) : null, act: () => {} }))}>
           {yes.length > 6 && <p className="more">and {yes.length - 6} more coming</p>}
         </Stage>}
         <div className="seg" role="group" aria-label="Show">
@@ -90,16 +89,16 @@ export function InvitesTab({ ev }: { ev: EventSummary }) {
         <ul className="iv-rows">{shown.map(i => <li key={i.id}>
           <button type="button" className="iv-row" onClick={() => setOpen(i.id)}>
             <b>{list(i.reply ? everyone(i).map(p => p.name) : i.names)}</b>
-            <span className="note">{status(i)}{i.stopped ? ' · stopped emails' : i.email_status === 'bounced' ? ' · email bounced' : i.email_status === 'failed' ? ' · email didn’t send' : ''}{i.reply && everyone(i).some(p => p.meal) ? ' · ' + everyone(i).filter(p => p.yes && p.meal).map(p => p.meal).join(', ') : ''}</span>
+            <span className="note">{status(i)}{i.stopped ? ' · stopped emails' : i.email_status === 'bounced' ? ' · email bounced' : i.email_status === 'failed' ? ' · email didn’t send' : ''}</span>
           </button></li>)}
           {!shown.length && <li className="note">Nobody here.</li>}</ul>
         <section className="card" aria-label="For the caterer" style={{ display: 'grid', gap: 8 }}>
           <div className="dp-head"><span className="eyebrow">For the caterer</span><button className="btn ghost small" onClick={csv}>Download CSV</button></div>
           {yes.length ? <>
-            {meals.size > 0 && <p>{[...meals].sort((a, b) => b[1] - a[1]).map(([m, n]) => `${n} × ${m}`).join(' · ')}</p>}
+            <p>{yes.length} coming · {yes.filter(p => p.diet).length ? `${yes.filter(p => p.diet).length} with food needs` : 'no food needs so far'}</p>
             {yes.some(p => p.diet) && <ul className="iv-diet">{yes.filter(p => p.diet).map((p, k) => <li key={k}><b>{p.name}</b> {p.diet}</li>)}</ul>}
             {d.invites.some(i => i.reply?.song) && <p className="note">Songs: {d.invites.filter(i => i.reply?.song).map(i => i.reply!.song).join(', ')}</p>}
-          </> : <span className="note">Dinner choices show up here as people reply.</span>}
+          </> : <span className="note">Food needs and allergies show up here as people reply.</span>}
         </section>
       </>}
       {open === 'add' && <AddSheet ev={ev} have={d.invites} close={() => setOpen(null)} done={load} />}
@@ -139,9 +138,9 @@ function AddSheet({ ev, have, close, done }: { ev: EventSummary; have: Inv[]; cl
 }
 
 function SettingsSheet({ ev, s, close, done }: { ev: EventSummary; s: Settings; close: () => void; done: () => Promise<void> }) {
-  const [v, setV] = useState({ ...s, meals: s.meals.join(', ') }), [busy, run] = useBusy();
+  const [v, setV] = useState(s), [busy, run] = useBusy();
   const save = () => run(async () => {
-    try { await api('/event/invite', { method: 'PUT', body: { ...v, meals: v.meals.split(',').map(m => m.trim()).filter(Boolean) }, admin: true }); await done(); toast('Saved. Guests see it now.'); close(); }
+    try { await api('/event/invite', { method: 'PUT', body: v, admin: true }); await done(); toast('Saved. Guests see it now.'); close(); }
     catch (e) { toast((e as Error).message); }
   });
   const ask = (k: keyof Settings['ask'], label: string) => <label className="switch"><input type="checkbox" checked={v.ask[k]} onChange={e => setV({ ...v, ask: { ...v.ask, [k]: e.target.checked } })} /> {label}</label>;
@@ -153,8 +152,7 @@ function SettingsSheet({ ev, s, close, done }: { ev: EventSummary; s: Settings; 
     <div className="field"><label htmlFor="iv-by">Reply by</label><input id="iv-by" type="date" max={ev.date} value={v.by} onChange={e => setV({ ...v, by: e.target.value })} /></div>
     <div className="field"><span className="eyebrow">Envelope</span><div className="seg" role="radiogroup" aria-label="Envelope colour">{['dusk', 'olive', 'plum', 'ivory'].map(p =>
       <button key={p} type="button" role="radio" aria-checked={v.paper === p} aria-pressed={v.paper === p} onClick={() => setV({ ...v, paper: p })}>{p[0].toUpperCase() + p.slice(1)}</button>)}</div></div>
-    <div role="group" aria-label="Ask guests" style={{ display: 'grid', gap: 12 }}><span className="eyebrow">Ask guests</span>{ask('meal', 'Their dinner choice')}{ask('diet', 'Allergies or food needs')}{ask('song', 'A song for the dance floor')}</div>
-    {v.ask.meal && <div className="field"><label htmlFor="iv-meals">Dinner choices</label><input id="iv-meals" value={v.meals} onChange={e => setV({ ...v, meals: e.target.value })} placeholder="Sea bass, Roast beef, Mushroom risotto" /><span className="hint">Separate with commas. Up to 8.</span></div>}
+    <div role="group" aria-label="Ask guests" style={{ display: 'grid', gap: 12 }}><span className="eyebrow">Ask guests</span>{ask('diet', 'Allergies or food needs')}{ask('song', 'A song for the dance floor')}</div>
     <div className="btns"><button className="btn small" disabled={busy} onClick={save}>Save</button></div>
   </Sheet>;
 }
@@ -173,7 +171,7 @@ function PartySheet({ ev, i, verified, closed, close, done }: { ev: EventSummary
   const r = i.reply;
   return <Sheet title={list(i.names)} close={close}>
     {r ? <div className="iv-reply">
-      {[...r.people, ...(r.plus ? [{ ...r.plus, name: r.plus.name + ' (their guest)' }] : [])].map((p, k) => <p key={k}><b>{p.name}</b> {p.yes ? [p.meal, p.diet].filter(Boolean).join(', ') || 'is coming' : 'can’t make it'}</p>)}
+      {[...r.people, ...(r.plus ? [{ ...r.plus, name: r.plus.name + ' (their guest)' }] : [])].map((p, k) => <p key={k}><b>{p.name}</b> {p.yes ? p.diet || 'is coming' : 'can’t make it'}</p>)}
       {r.song && <p><b>Song</b> {r.song}</p>}{r.note && <blockquote>{r.note}</blockquote>}
       <p className="note">Replied {ago(i.replied_at!)}.</p>
       {closed && <button className="btn ghost small" disabled={busy} onClick={() => call(`/event/invites/${i.id}`, { reopen: true }, 'PATCH', 'They can change their reply again.')}>Reopen their reply</button>}

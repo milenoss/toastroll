@@ -81,7 +81,7 @@ function start() {
   function toReply() { const y = END * unit; if (Math.abs(scrollY - y) > 1.5 * unit) c = END - 0.9; scrollTo({ top: y, behavior: 'instant' }); $('#reply').focus({ preventScroll: true }); }
 
   /* ---------- the reply ---------- */
-  const form = $('.sheet'), blank = (name, key) => ({ key, name, yes: null, meal: '', diet: '', turn: 0 });
+  const form = $('.sheet'), blank = (name, key) => ({ key, name, yes: null, diet: '', turn: 0 });
   const fromReply = r => [...names.map((n, i) => ({ ...blank(n, 'p' + i), ...(r?.people[i] ?? {}), name: n })), ...(r?.plus ? [{ ...blank('', 'plus'), ...r.plus, yes: true, extra: true }] : [])];
   let extra = { song: D.reply?.song || '', note: D.reply?.note || '' };
   look = fromReply(D.reply);
@@ -93,8 +93,7 @@ function start() {
       look.map((p, i) => `<fieldset data-p="${i}"><legend>${p.extra ? 'Your guest' : esc(p.name)}</legend>
         ${p.extra ? `<label class="field"><span>Their name</span><input data-f="name" data-i="${i}" value="${esc(p.name)}" maxlength="40" autocomplete="off"></label>` : `<div class="seg">${pick('yes', i, 'y', one || n === 1 ? 'I’ll be there' : 'Will be there', p.yes === true)}${pick('yes', i, 'n', 'Can’t make it', p.yes === false)}</div>`}
         <div class="more"${p.yes ? '' : ' hidden'}>
-          ${S.ask.meal && S.meals.length ? `<div role="radiogroup" aria-label="Dinner for ${esc(p.name || 'your guest')}"><p class="q">Dinner</p><div class="picks">${S.meals.map(m => pick('meal', i, m, m, p.meal === m)).join('')}</div></div>` : ''}
-          ${S.ask.diet ? `<label class="field"><span>Any allergies or food needs?</span><input data-f="diet" data-i="${i}" value="${esc(p.diet)}" maxlength="80" autocomplete="off" placeholder="Optional. No medical details needed"></label>` : ''}
+          ${S.ask.diet ? `<label class="field"><span>Any allergies or food needs?</span><input data-f="diet" data-i="${i}" value="${esc(p.diet)}" maxlength="80" autocomplete="off" placeholder="Vegetarian, vegan, halal, nut allergy… (optional)"></label>` : ''}
           <div class="row"><button type="button" class="quiet" data-look="${i}">Change ${p.extra || n > 1 ? 'their' : 'my'} look</button>${p.extra ? `<button type="button" class="quiet" data-drop="${i}">Remove guest</button>` : ''}</div>
         </div><p class="err" role="alert"></p></fieldset>`).join('') +
       (D.plus_allowed && n === names.length ? `<button type="button" class="add" data-plus${look[0].yes ? '' : ' hidden'}>Bring someone with you</button>` : '') +
@@ -106,7 +105,7 @@ function start() {
   form.addEventListener('input', e => { const t = e.target, f = t.dataset.f; if (!f) return; if (f === 'song' || f === 'note') extra[f] = t.value; else look[t.dataset.i][f] = t.value; });
   form.addEventListener('change', e => {
     const t = e.target, k = t.dataset.k, i = +t.dataset.i; if (t.dataset.f === 'name') show(); if (!k) return; const p = look[i], f = t.closest('fieldset'); f.querySelector('.err').textContent = '';
-    if (k === 'meal') return void (p.meal = t.value); p.yes = t.value === 'y'; f.querySelector('.more').hidden = !p.yes;
+    p.yes = t.value === 'y'; f.querySelector('.more').hidden = !p.yes;
     // the plus-one comes with the first person: a no takes them off
     if (i === 0 && D.plus_allowed) { if (!p.yes && look.at(-1)?.extra) { look.pop(); draw(); form.querySelector('[data-k=yes][value=n]').focus(); } const b = $('[data-plus]', form); if (b) b.hidden = !p.yes; }
     const s = $('[data-song]', form); if (s) s.hidden = !look.some(q => q.yes); show();
@@ -126,12 +125,12 @@ function start() {
   });
   form.addEventListener('submit', async e => {
     e.preventDefault(); let bad = null;
-    look.forEach((p, i) => { const f = form.querySelector(`[data-p="${i}"]`), m = p.extra && !p.name.trim() ? 'Add their name, so there’s a card on their chair.' : p.yes === null ? `Choose an answer for ${p.name}.` : p.yes && S.ask.meal && S.meals.length && !p.meal ? 'Choose a dinner.' : ''; f.querySelector('.err').textContent = m; if (m && !bad) bad = f; });
+    look.forEach((p, i) => { const f = form.querySelector(`[data-p="${i}"]`), m = p.extra && !p.name.trim() ? 'Add their name, so there’s a card on their chair.' : p.yes === null ? `Choose an answer for ${p.name}.` : ''; f.querySelector('.err').textContent = m; if (m && !bad) bad = f; });
     if (bad) { bad.scrollIntoView({ block: 'center', behavior: still() ? 'instant' : 'smooth' }); return bad.querySelector('input').focus({ preventScroll: true }); }
     const btn = form.querySelector('.big-btn'), plus = look.find(p => p.extra);
     btn.disabled = true;
     try {
-      const r = await call('POST', '/reply', { rev: D.rev, people: look.filter(p => !p.extra).map(({ yes, meal, diet }) => ({ yes, meal, diet })), plus: plus ? { name: plus.name.trim(), meal: plus.meal, diet: plus.diet } : null, song: extra.song, note: extra.note });
+      const r = await call('POST', '/reply', { rev: D.rev, people: look.filter(p => !p.extra).map(({ yes, diet }) => ({ yes, diet })), plus: plus ? { name: plus.name.trim(), diet: plus.diet } : null, song: extra.song, note: extra.note });
       D.rev = r.rev; D.reply = r.reply;
     } catch (x) {
       btn.disabled = false;
@@ -146,7 +145,7 @@ function start() {
     const y = look.filter(p => p.yes), n = look.filter(p => !p.yes);
     const head = !D.reply ? `<h2>Replies are closed</h2><p class="soft">${esc(msg || `Replies closed on ${C.by}. Message ${D.couple} if something changed.`)}</p>`
       : `<h2>${any ? `See you there, ${esc(list(y.map(p => p.name)))}.` : `We’ll miss you, ${esc(list(n.map(p => p.name)))}.`}</h2><p class="soft">${esc(msg) || (any ? `Your reply is with ${esc(D.couple)}.` : `${esc(D.couple)} know you can’t make it.`)}</p>`;
-    form.innerHTML = head + (D.reply ? `<ul class="sum">${look.map(p => `<li><b>${esc(p.name)}</b><span>${p.yes ? esc([p.meal, p.diet].filter(Boolean).join(', ') || 'Will be there') : 'Can’t make it'}</span></li>`).join('')}</ul>` : '') +
+    form.innerHTML = head + (D.reply ? `<ul class="sum">${look.map(p => `<li><b>${esc(p.name)}</b><span>${p.yes ? esc(p.diet || 'Will be there') : 'Can’t make it'}</span></li>`).join('')}</ul>` : '') +
       (any && D.reply ? `<button type="button" class="btn big-btn" data-ics>Add it to my calendar</button>` : '') +
       (D.closed ? '' : `<button type="button" class="quiet wide" data-again>Change ${our} reply</button><p class="soft small">You can change it until ${esc(C.by)} with the same link.</p>`) +
       (D.reply && !D.preview ? `<button type="button" class="quiet wide" data-forget>Delete my reply</button>` : '') + `<p class="err" role="alert" data-all></p>` + privacy;
