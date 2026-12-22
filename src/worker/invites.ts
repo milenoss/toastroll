@@ -147,15 +147,24 @@ async function emailInvite(c: Ctx, ev: Event, r: Row, remind: boolean) {
   const subject = remind ? `${ev.names} still need your reply` : `${ev.names}'s wedding: your invitation`;
   const text = [remind ? `${ev.names} still need your reply by ${fmtDay(s.by)}.` : `${ev.names} would love you at their wedding on ${fmtDay(ev.date)}.`,
     s.msg, `Your invitation: ${url}`, `You got this because ${ev.names} invited you with Toast Roll. No more emails about this wedding: ${stop}`].filter(Boolean).join('\n\n');
+  // claim before sending: two taps at once (Email all and Email it) can't both pass the checks above and send twice
+  const t = now(), DB = c.env.DB;
+  const claimed = (await DB.prepare(remind
+    ? 'UPDATE invites SET reminders=reminders+1, last_reminded_at=?1 WHERE id=?2 AND reminders < 2 AND COALESCE(last_reminded_at, 0) <= ?1 - 3 * 86400'
+    : 'UPDATE invites SET emailed_at=?1 WHERE id=?2 AND emailed_at IS NULL').bind(t, r.id).run()).meta.changes;
+  if (!claimed) fail(409, remind ? 'remind_limit' : 'already_emailed', remind ? 'A reminder just went out. You can email 2, 3 days apart.' : 'This invitation was just emailed.');
   const ok = await sendEmail(c.env, r.email!, subject, text, { url, label: 'Open your invitation' }, ev.email, {
     headers: { 'List-Unsubscribe': `<${c.env.APP_URL}/api/i/${r.token}/stop>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
     tags: [{ name: 'invite', value: r.id }],
   });
-  const t = now();
-  if (!ok) { await c.env.DB.prepare("UPDATE invites SET email_status='failed' WHERE id=?").bind(r.id).run(); return false; }
-  await c.env.DB.prepare(remind
-    ? "UPDATE invites SET reminders=reminders+1, last_reminded_at=?1, email_status='sent' WHERE id=?2"
-    : "UPDATE invites SET emailed_at=?1, sent_at=COALESCE(sent_at, ?1), sent_via=COALESCE(sent_via, 'email'), email_status='sent' WHERE id=?2").bind(t, r.id).run();
+  if (!ok) { // not sent: undo the claim, so it can be tried again
+    await DB.prepare(remind
+      ? "UPDATE invites SET reminders=reminders-1, last_reminded_at=?1, email_status='failed' WHERE id=?2"
+      : "UPDATE invites SET emailed_at=NULL, email_status='failed' WHERE id=?2").bind(r.last_reminded_at, r.id).run();
+    return false;
+  }
+  await DB.prepare(remind ? "UPDATE invites SET email_status='sent' WHERE id=?2"
+    : "UPDATE invites SET sent_at=COALESCE(sent_at, ?1), sent_via=COALESCE(sent_via, 'email'), email_status='sent' WHERE id=?2").bind(t, r.id).run();
   return true;
 }
 

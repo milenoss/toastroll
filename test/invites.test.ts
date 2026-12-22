@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll, beforeAll } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { getPlatformProxy } from 'wrangler';
 import { hmacHex, HttpError, json, type Env } from '../src/worker/lib';
@@ -135,7 +135,12 @@ describe('invitations api', () => {
     const ev = (await env.DB.prepare("SELECT * FROM events WHERE id='v1'").first<any>());
     expect((await call('', 'POST', '/event/confirm-email', { e: 'v1', t: 'nope' })).status).toBe(400);
     expect((await call('', 'POST', '/event/confirm-email', { e: 'v1', t: await verifyToken(env, ev) })).status).toBe(200);
-    const sent = await call(A, 'POST', `/event/invites/${rosa.id}/email`);
+    // two taps at once: one email, never two
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const mails = () => vi.mocked(console.log).mock.calls.filter(c => String(c[0]).includes('dev_email') && String(c[0]).includes('your invitation')).length, n0 = mails();
+    const two = await Promise.all([1, 2].map(() => call(A, 'POST', `/event/invites/${rosa.id}/email`)));
+    expect(two.map(r => r.status).sort()).toEqual([200, 409]); expect(mails() - n0).toBe(1);
+    const sent = two.find(r => r.status === 200)!;
     expect(sent.j.ok).toBe(true); expect(sent.j.invite.sent_via).toBe('email');
     expect((await call(A, 'POST', `/event/invites/${rosa.id}/email`)).j.error).toBe('already_emailed');
     expect((await call(A, 'POST', `/event/invites/${rosa.id}/email`, { remind: true })).j.ok).toBe(true);
