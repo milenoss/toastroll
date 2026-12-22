@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ideas, part, shuffle, type Group, type Idea } from './hashtags';
-import { loadSaved } from './ui';
+import { createPortal } from 'react-dom';
+import { loadSaved, printSheet } from './ui';
 
 // The free wedding hashtag generator. Pure and deterministic until "Shuffle", so the prerender shows real ideas
 // for the example names and the client (createRoot, no hydration) starts from the same list.
@@ -72,7 +73,9 @@ export function HashtagTool() {
         {list.length > SHOWN && <button type="button" className="btn ghost" onClick={() => setAll(x => !x)}>{all ? `Show ${SHOWN}` : `Show all ${list.length}`}</button>}
       </div>}
 
-      <p className="ht-done" role="status">{copied && <>{ok ? <>Copied <b>{copied}</b>.</> : <>Selected <b>{copied}</b>. Press Ctrl+C (⌘C on Mac) or long-press to copy.</>} Before you print it, <a href={`https://www.instagram.com/explore/tags/${copied.slice(1)}/`} rel="nofollow noopener" target="_blank">see it on Instagram</a> (it may ask you to sign in) to check nobody else uses it.</>}</p>
+      <p className="ht-done" role="status">{copied && <>{ok ? <>Copied <b>{copied}</b>.</> : <>Selected <b>{copied}</b>. Press Ctrl+C (⌘C on Mac) or long-press to copy.</>} Before you print it, <a href={`https://www.instagram.com/explore/tags/${copied.slice(1)}/`} rel="nofollow noopener" target="_blank">see it on Instagram</a> (it may ask you to sign in) to check nobody else uses it. <button type="button" className="link" onClick={() => printSheet('sign')}>Print a sign</button></>}</p>
+      {copied && createPortal(<div className="print-sign" aria-hidden="true"><span className="s1">Share your photos</span><span className="s2" style={{ fontSize: `${Math.min(54, Math.round(700 / copied.length))}pt` }}>{copied}</span>
+        {f.a.trim() && f.b.trim() && <span className="s3">{f.a.trim()} &amp; {f.b.trim()}</span>}</div>, document.body)}
       <p className="note">Made in your browser. Nothing you type is sent anywhere.</p>
     </div>
   );

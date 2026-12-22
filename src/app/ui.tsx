@@ -32,7 +32,7 @@ export const defaultPaper = (): Paper => { try { return /^en-(US|CA)|es-(MX|US)/
 export const PaperSeg = ({ paper, setPaper }: { paper: Paper; setPaper: (p: Paper) => void }) => (
   <div className="seg" role="radiogroup" aria-label="Paper size">{(['A4', 'letter'] as const).map(p => <button key={p} type="button" role="radio" aria-checked={paper === p} onClick={() => setPaper(p)}>{p === 'A4' ? 'A4' : 'Letter'}</button>)}</div>
 );
-export function printSheet(kind: 'plan' | 'cards' | 'rundown' | 'qr' | 'tables' | 'places' | 'checklist', page = '') {
+export function printSheet(kind: 'plan' | 'cards' | 'rundown' | 'qr' | 'tables' | 'places' | 'checklist' | 'speech' | 'sign', page = '') {
   const style = document.getElementById('print-page') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: 'print-page' }));
   style.textContent = page && `@page { size: ${page}; margin: 10mm; }`;
   document.body.dataset.print = kind;

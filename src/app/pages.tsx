@@ -12,6 +12,7 @@ import { AskDemo } from './AskDemo';
 import { QrTool } from './QrTool';
 import { HashtagTool } from './HashtagTool';
 import { CardTool } from './CardTool';
+import { SpeechWriter } from './SpeechWriter';
 import { SPEECHES, DELIVERY, STEPS, type Speech } from './speeches';
 import { ConnectorReference } from './ConnectorReference';
 import { WeddingChecklist } from './WeddingChecklist';
@@ -190,6 +191,7 @@ const HT_FAQ: QA = [
   ['How do we know if our wedding hashtag is taken?', 'Search for it on Instagram and TikTok. If other couples have used it, add your year, initials or surname, or pick another idea. Nobody owns a hashtag, so check again shortly before the wedding.'],
   ['Should our wedding hashtag use first names or our surname?', 'Either works. First names suit couples keeping their own surnames, and surname hashtags like #TheGarcias are easy for older guests to remember. Choose whichever is easier to spell.'],
   ['Where should we put our wedding hashtag?', 'On your wedding website, a welcome sign, a small card on each table or at the bar, and the menu or order of service. Ask your MC or DJ to mention it once.'],
+  ['What should a wedding hashtag sign say?', 'One short line and the hashtag, such as “Share your photos with #TheGarciaWedding”. Make the hashtag the largest text, capitalize each word so it’s easy to read, and add your names or the date if there’s room.'],
   ['Will a wedding hashtag collect all our photos?', 'No. A hashtag only finds photos guests post publicly, at social-media quality. Private accounts and the photos people never post don’t show up. A QR photo album collects everything at original quality.'],
 ];
 
@@ -420,7 +422,6 @@ const BEST_FAQ: QA = [
 ];
 
 // UK speech guides: one layout, content in speeches.ts.
-const Blanks = ({ line }: { line: string }) => <>{line.split(/(\[[^\]]+\])/).map((t, i) => t.startsWith('[') ? <span key={i} className="blank">{t}</span> : t)}</>;
 function SpeechGuide({ s }: { s: Speech }) {
   return (
     <Page eyebrow="Speech guide" h1={s.h1}>
@@ -432,9 +433,9 @@ function SpeechGuide({ s }: { s: Speech }) {
         <tbody>{s.structure.map(([part, mins, what]) => <tr key={part}><th scope="row">{part}</th><td className="nw">{mins}</td><td>{what}</td></tr>)}</tbody>
       </table></div>
       <p className="note">Aim for five to seven minutes in total. At a common speaking pace of about 130 words a minute, that’s roughly 650 to 900 words.</p>
-      <h2>Fill-in template</h2>
-      <p>Replace everything in brackets, then rewrite any line that doesn’t sound like you. It’s a starting point, not a script.</p>
-      <div className="tpl">{s.template.map(l => <p key={l}><Blanks line={l} /></p>)}</div>
+      <h2>{s.path === '/guides/groom-speech' ? 'Groom speech writer' : 'Speech writer'}: fill in the blanks</h2>
+      <p>Fill in each box and your speech writes itself below. Then rewrite any line that doesn’t sound like you. It’s a starting point, not a script.</p>
+      <SpeechWriter slug={s.path.split('/').pop()!} template={s.template} />
       <h2>How to write it, step by step</h2>
       <ol>{STEPS.map(m => <li key={m}>{m}</li>)}</ol>
       <h2>Who to thank</h2>
@@ -453,7 +454,7 @@ function SpeechGuide({ s }: { s: Speech }) {
     </Page>
   );
 }
-const speechPages = Object.fromEntries(SPEECHES.map(s => [s.path, { title: s.title, description: s.description, faq: s.faq, updated: '2026-11-20', render: () => <SpeechGuide s={s} /> } satisfies PageDef]));
+const speechPages = Object.fromEntries(SPEECHES.map(s => [s.path, { title: s.title, description: s.description, faq: s.faq, updated: '2026-12-22', render: () => <SpeechGuide s={s} /> } satisfies PageDef]));
 
 export const PAGES: Record<string, PageDef> = {
   ...speechPages,
@@ -523,7 +524,7 @@ export const PAGES: Record<string, PageDef> = {
   },
   '/tools/wedding-hashtag-generator': {
     title: 'Free Wedding Hashtag Generator & Creator · Toast Roll',
-    description: 'Free wedding hashtag generator: enter both names and get simple, punny and last-name hashtag ideas in seconds. Copy any idea and check it on Instagram.',
+    description: 'Free wedding hashtag generator: enter both names for simple, punny and last-name ideas in seconds. Copy one, check it on Instagram, then print your sign.',
     faq: HT_FAQ,
     updated: '2026-11-20',
     ld: [{ '@type': 'WebApplication', name: 'Wedding hashtag generator', url: `${SITE}/tools/wedding-hashtag-generator`, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web', browserRequirements: 'Requires JavaScript',
@@ -568,11 +569,19 @@ export const PAGES: Record<string, PageDef> = {
               <li><b>The photo booth,</b> if you have one, so the printed strips and the posts match.</li>
               <li><b>Your MC or DJ:</b> one mention after dinner is plenty.</li>
             </ul>
+            <h2>Wedding hashtag signs</h2>
+            <p>A sign is how most guests learn your hashtag, so it needs to be readable from a few steps away. Copy an idea above and press <b>Print a sign</b> for a simple page with your hashtag in large type, or use these tips for your own design.</p>
+            <ul>
+              <li><b>What to write:</b> keep it to one line and the hashtag. “Share your photos with #TheGarciaWedding”, “Caught a great moment? Tag it #AnaAndSam26” or “Help us remember today: #ToastToTheGarcias”.</li>
+              <li><b>Where:</b> one large sign at the entrance or by the guest book, one at the bar, and a small card on each table.</li>
+              <li><b>What size:</b> A5 (about 5 × 7 inches) in a frame on each table, and A4 or Letter or larger at the entrance and the bar.</li>
+              <li><b>How to print it:</b> capitalize each word, use a plain font where a capital I and a lowercase l look different, and make the hashtag the biggest thing on the sign.</li>
+            </ul>
             <h2>After the wedding</h2>
             <p>Search your hashtag in the days after the wedding, when most guests post, and again a week or two later. On Instagram you can save posts you love to a collection so they’re easy to find. A screenshot or a saved post is lower quality than the photo on the guest’s phone, so if you want to print one, ask the guest to send you the original file.</p>
             <h2>A hashtag only finds public posts</h2>
             <p>A hashtag finds the photos guests choose to post publicly, usually a few of the best ones, shared at social-media quality. Photos from private accounts don’t show up in hashtag searches, and the many shots guests take but never post stay on their phones. Some guests don’t use Instagram at all.</p>
-            <p>To get everything, put a QR code on each table that opens an upload page: guests add their photos and videos at original quality, with no app and no account, and you get them all in one album. <Link to="/wedding-photo-qr-code">How a wedding photo QR code works</Link>, or see <Link to="/how-to-collect-wedding-photos-from-guests">every way to collect wedding photos from guests</Link>. Many couples use both: the hashtag for the posts, and the QR code for every photo.</p>
+            <p>To get everything, put a QR code on each table that opens an upload page: guests add their photos and videos at original quality, with no app and no account, and you get them all in one album. See how a <Link to="/wedding-photo-qr-code">wedding photo QR code for guests</Link> works, or see <Link to="/how-to-collect-wedding-photos-from-guests">every way to collect wedding photos from guests</Link>. Many couples use both: the hashtag for the posts, and the QR code for every photo.</p>
             <Faq items={HT_FAQ} />
             <p>More free tools: <Link to="/tools/wedding-qr-code-generator">wedding QR code generator</Link> · <Link to="/free-wedding-seating-chart">seating chart maker</Link> · <Link to="/wedding-day-timeline-template">wedding day timeline template</Link></p>
             <Cta text="Create your wedding, free" />
@@ -653,7 +662,7 @@ export const PAGES: Record<string, PageDef> = {
           <li>Print the link under the code for anyone whose camera won’t scan.</li>
         </ul>
         <h2>A QR code for the photos, too</h2>
-        <p>The generators above make a code for any link: your website, RSVP form or playlist. If you want a code that collects the photos guests take, you need somewhere for them to go. Toast Roll’s table cards open an upload page with no app or account, and everything lands in one album at original quality, for $39 once. <Link to="/wedding-photo-qr-code">See how the wedding photo QR code works</Link>, or pick a hashtag for the posts with the <Link to="/tools/wedding-hashtag-generator">wedding hashtag generator</Link>.</p>
+        <p>The generators above make a code for any link: your website, RSVP form or playlist. If you want a code that collects the photos guests take, you need somewhere for them to go. Toast Roll’s table cards open an upload page with no app or account, and everything lands in one album at original quality, for $39 once. See how a <Link to="/wedding-photo-qr-code">wedding photo QR code for guests</Link> works, or pick a hashtag for the posts with the <Link to="/tools/wedding-hashtag-generator">wedding hashtag generator</Link>.</p>
         <Faq items={BEST_FAQ} />
         <Cta text="Make your QR code, free" to="/tools/wedding-qr-code-generator" />
       </Post>
@@ -1601,15 +1610,15 @@ export const PAGES: Record<string, PageDef> = {
   '/icloud-shared-album-wedding': {
     title: 'iCloud Shared Album Limit: 100 People (Wedding Guide)',
     faq: ICLOUD_FAQ,
-    updated: '2026-12-07',
+    updated: '2026-12-22',
     description: 'An iCloud Shared Album takes up to 100 subscribers; legacy albums hold 5,000 items. What that means for a wedding, Android guests and photo resolution.',
     render: () => (
       <Page eyebrow="Guide" h1="Using an iCloud Shared Album for wedding photos.">
         <p className="lead"><b>Short answer:</b> an iCloud Shared Album can have up to 100 subscribers, and only people with an Apple device can add photos. If you and your partner use iPhones, an iCloud Shared Album feels like the natural way to collect wedding photos. Before you print invitations or table signs, here are the official Apple limits—especially for Android guests, guest counts over 100, and photo resolution.</p>
-        <h2>1. Only Apple devices can upload</h2>
-        <p>You can turn on <b>Public Website</b> in iCloud Shared Album settings so anyone on Android or Windows can <i>view</i> the album in a browser. However, only people invited with an Apple Account on an iPhone, iPad or Mac can actually <b>add</b> photos and videos. Every Android guest at your wedding is locked out of uploading.</p>
-        <h2>2. Maximum 100 subscribers per shared album</h2>
+        <h2>1. How many people can be in one iCloud shared album?</h2>
         <p>Apple caps a Shared Album at <b>100 subscribers</b> (and at most 200 invites sent per day). For a 120–150 guest wedding, not everyone can join the album, and you have to invite people by email or phone number rather than letting anyone scan a table QR code and upload immediately.</p>
+        <h2>2. Only Apple devices can upload</h2>
+        <p>You can turn on <b>Public Website</b> in iCloud Shared Album settings so anyone on Android or Windows can <i>view</i> the album in a browser. However, only people invited with an Apple Account on an iPhone, iPad or Mac can actually <b>add</b> photos and videos. Every Android guest at your wedding is locked out of uploading.</p>
         <h2>3. Resolution and storage rules (legacy vs newer iOS)</h2>
         <ul>
           <li><b>Legacy Shared Albums (created on iOS/macOS 26 or earlier):</b> Don’t count against your iCloud storage and hold up to <b>5,000 photos and videos combined</b>, but Apple shrinks photos to <b>2048 pixels</b> on the long edge and caps videos at <b>720p</b> (up to 15 minutes).</li>
@@ -1619,7 +1628,7 @@ export const PAGES: Record<string, PageDef> = {
         <h2>When an iCloud Shared Album works well</h2>
         <p>Intimate weddings (under 80 guests), elopements, or bridal/hen parties where everyone in the group uses an iPhone and you’re happy to invite them from your contacts list.</p>
         <h2>When a table QR code is better</h2>
-        <p>When your guest list mixes iPhone and Android users, has more than 100 people, or you don’t want to type 120 phone numbers into an invite list. With Toast Roll, you print a QR card for each table: any guest on iPhone or Android scans it and uploads original-quality photos and videos in their browser, with no app and no Apple Account needed ($39 once).</p>
+        <p>When your guest list mixes iPhone and Android users, has more than 100 people, or you don’t want to type 120 phone numbers into an invite list. With Toast Roll, you print a QR card for each table: any guest on iPhone or Android scans it and uploads original-quality photos and videos in their browser, with no app and no Apple Account needed ($39 once). See how a <Link to="/wedding-photo-qr-code">wedding photo QR code for guests</Link> works.</p>
         <Faq items={ICLOUD_FAQ} />
         <p><Link to="/google-photos-shared-album-wedding">Google Photos shared album guide</Link> · <Link to="/google-drive-wedding-photos">Google Drive wedding photos guide</Link> · <Link to="/whatsapp-wedding-photos">WhatsApp for wedding photos</Link> · <Link to="/compare">Compare wedding photo apps</Link></p>
         <p className="note">iCloud Shared Albums limits checked November 5, 2026, from Apple Support (support.apple.com/en-us/108916).</p>
