@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import './night.css';
 import { JevSwitch } from './Replay';
 import { createPortal } from 'react-dom';
@@ -53,7 +53,6 @@ export function Dashboard() {
   const [focus, setFocus] = useState<Focus>(null);
   const [banner, setBanner] = useState(() => { try { return !localStorage.getItem('toastroll.saved-ack'); } catch { return false; } });
 
-  useLayoutEffect(() => { document.documentElement.classList.add('dn'); return () => document.documentElement.classList.remove('dn'); }, []); // the dashboard's look (night.css)
   const cast = useCast(ev);
 
   const load = useCallback(async () => {

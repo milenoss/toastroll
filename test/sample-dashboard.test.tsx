@@ -43,7 +43,7 @@ describe('sample dashboard page text', () => {
     expect(renderToString(<>{PAGES['/sample-dashboard'].render()}</>)).toBe(html);
   });
   it('has real menu links for every view', () => {
-    for (const v of ['home', 'day', 'seating', 'photos', 'voice', 'suppliers', 'budget', 'guest', 'claude']) expect(html).toContain(`href="#${v}"`);
+    for (const v of ['home', 'day', 'seating', 'photos', 'voice', 'suppliers', 'budget', 'invites', 'guest', 'claude']) expect(html).toContain(`href="#${v}"`);
     expect(html).toContain('href="/new"');
     expect(html).toContain('Sample wedding. Nothing here is saved.');
   });

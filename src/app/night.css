@@ -1,5 +1,5 @@
-/* The signed-in dashboard in the homepage's look (docs/dashboard.md). Dashboard.tsx puts .dn on <html> while it is open.
-   Screen only and always under .dn, so public pages, guest and supplier pages and everything printed stay as they are. */
+/* Every app page in the homepage's look (docs/dashboard.md). index.html puts .dn on <html>.
+   Screen only and always under .dn, so everything printed stays as it is. */
 @font-face { font-family: "Funnel Display"; src: url(../home/funnel.woff2) format("woff2"); font-weight: 500 700; font-display: swap; }
 @font-face { font-family: "Funnel Sans"; src: url(../dash/funnelsans.woff2) format("woff2"); font-weight: 300 800; font-display: swap; }
 @font-face { font-family: "Petit Formal Script"; src: url(../home/petit.woff2) format("woff2"); font-weight: 400; font-display: swap; }
@@ -48,6 +48,16 @@ html.dn body { background: none; color: #fff; font-size: 15px; line-height: 1.5;
 .dn .status { white-space: normal; } .dn .status i { display: none; } /* it has its own dot already */
 
 /* ---------- the scene behind everything ---------- */
+/* Pages other than the dashboard: the night sky, and the page on one light sheet. */
+html.dn body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#0a0e2c8c, #0a0e2ce0 70%), url(/home/bg-night.webp) center/cover; }
+.dn main:not(.dn-sky ~ main) { background: var(--vellum); color: var(--ink); border-radius: 28px; width: calc(100% - 2 * clamp(8px, 2vw, 24px)); max-width: 1240px; margin: 4px auto 32px; overflow-wrap: anywhere; }
+.dn .nav-links .ln { color: #fff; }
+.dn .nav-links .btn:not(.ghost) { background: #fff; color: var(--night); border-color: #fff; }
+.dn .consent { color: var(--ink); border: 0; border-radius: 20px 20px 0 0; }
+.dn .sample-banner { background: none; color: #fff; }
+.dn .sample-banner a { text-transform: none; color: #fff; }
+.dn footer.site { background: none; color: #dfe1f5; }
+.dn footer.site * { text-transform: none; letter-spacing: 0; }
 .dn-sky { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#0a0e2c8c, #0a0e2ce0 70%), url(/home/bg-night.webp) center/cover; }
 .dn-sky[data-home] { background: linear-gradient(#0a0e2c80, #0a0e2c1a 38%, #0a0e2cf0 88%), url(/home/bg-day.webp) center/cover; }
 .dn main { max-width: none; padding: 0; }

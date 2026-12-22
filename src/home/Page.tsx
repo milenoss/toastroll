@@ -74,7 +74,7 @@ const Day = () => (
       <div className="copy">
         <div className="say mid"><h1>One app runs the whole wedding day.</h1><p>A QR code on every table for guest photos. Planning, seating and suppliers too.</p><div className="cta"><a className="btn big" href="/new">Create your wedding</a><a className="text" href="/sample-dashboard">See a sample</a></div></div>
         <div className="say scan"><h2>Guests scan. You get every photo.</h2><p>This code works. Point your phone at it.</p><p className="more2"><a href="/sample-album">Sample album</a><a href="/e">Guest? Enter your code</a></p></div>
-        <div className="say"><h2>Everyone has a chair.</h2><p>Tap one to move a guest.</p><div className="cta"><button type="button" className="btn big" id="openseats">Open the seat planner</button></div></div>
+        <div className="say"><h2>Everyone has a chair.</h2><p>Guests RSVP from their own link, and every yes lands here with their food needs. Tap a chair to move someone, or <a href="/sample-dashboard#invites">see the invitations</a>.</p><div className="cta"><button type="button" className="btn big" id="openseats">Open the seat planner</button></div></div>
         <div className="say"><h2>Suppliers know where to be.</h2><p>One private link each, in their own language. Tap someone, or <a href="/sample-dashboard#dj">see a DJ’s page</a>.</p></div>
         <div className="say"><h2>Speeches run long. Tap once.</h2><p>Your planner moves the day. Every supplier’s page follows within 30 seconds.</p><div className="cta"><button type="button" className="btn big" id="openday">Open the day planner</button></div></div>
         <div className="say"><h2>The right song, at the right second.</h2><p>Your DJ gets the cue. Your photographer gets the shot list.</p></div>
@@ -106,7 +106,7 @@ const Planners = () => (
 
 // Keep true to the product: the same three plans as Settings and the checkout
 const PLANS: [name: string, price: string, items: [text: string, to?: string][]][] = [
-  ['Planning', 'Free', [['Budget with payment reminders'], ['Seating plan for every table', '/free-wedding-seating-chart'], ['Timeline and supplier list'], ['Guest page for your invitations']]],
+  ['Planning', 'Free', [['Budget with payment reminders'], ['Seating plan for every table', '/free-wedding-seating-chart'], ['Timeline and supplier list'], ['RSVP invitations, by link or email'], ['Guest page for your invitations']]],
   ['Guest photos', '$39', [['One album, unlimited guests'], ['Full-size photos and videos'], ['Printable table cards'], ['Open for a year of uploads']]],
   ['The day itself', '+ $40', [['Phone pages for every supplier, in 8 languages'], ['Running late, with one-tap undo'], ['Forecast and plan B'], ['Music cues and must-take photos'], ['Voice notes, kept with the photos'], ['Replay: every photo under its moment'], ['Works with Claude and other AI assistants', '/plan-your-wedding-with-ai'], ['2-hour replies in your wedding week']]],
 ];
