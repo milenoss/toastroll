@@ -105,6 +105,8 @@ const BATCH2: [path: string, words: number][] = [
   ['/how-to-collect-photos-from-a-group', 750], ['/how-to-collect-wedding-photos-from-guests', 850], ['/compare', 580], ['/kululu-vs-guestpix', 650],
   // RSVP invitations (2026-12-22)
   ['/free-wedding-rsvp', 600],
+  // Phase 4 feature pages (2026-12-23)
+  ['/wedding-guest-information-page', 900], ['/wedding-photo-ideas-for-guests', 900], ['/audio-guestbook-alternative', 900], ['/wedding-budget-tracker', 900], ['/wedding-shot-list', 900],
 ];
 const mainWords = (html: string) => {
   const m = html.match(/<main[\s\S]*?<\/main>/)![0].replace(/<section class="free-planner">[\s\S]*?<\/section>/g, ' ');

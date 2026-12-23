@@ -330,6 +330,40 @@ const RSVP_FAQ: QA = [
   ['Can guests bring a plus-one?', 'If you allow it for that household. The guest can then add their plus-one’s name, and they appear on your seating plan too.'],
   ['How do we get numbers for the caterer?', 'The invitations page counts everyone coming and everyone with food needs, and lists the food needs by name. You can download the list as a spreadsheet file.'],
 ];
+const GUESTINFO_FAQ: QA = [
+  ['Is the wedding guest information page free?', 'Yes. The guest page is part of the free planning tools on every wedding. You can publish it months before the wedding, without paying for the photo album.'],
+  ['Do we need a wedding website as well?', 'Not for the practical details. The guest page covers what guests actually look up: the schedule, the venue with a map link, what to wear, where to stay and how to get there, plus links for your RSVP and honeymoon fund. If you want a long love story and a photo gallery, a full wedding website does that better.'],
+  ['Can we add a gift registry?', 'There is one link button for a honeymoon fund or cash fund, which can point to any page that starts with https. There is no registry list built in, so put your registry’s own link there if you use one.'],
+  ['What do guests see if we haven’t paid for the album?', 'They see the guest page as normal, with a line saying photos open on the day. If you add the album later, the same QR code starts taking photos too, so nothing needs reprinting.'],
+  ['Can guests see our suppliers or budget?', 'No. The guest page is built field by field from what you choose: ticked schedule items, the venue, what to wear, stay and travel, and the two links. Suppliers, budget, seating, plan B notes and unticked schedule items never appear.'],
+];
+const POSES_FAQ: QA = [
+  ['How do pose ideas reach the guests?', 'When the guest photo album is open, the upload page shows one pose idea at a time with an Another idea button. Guests see it before they upload and again on the thank-you screen, so a group that just uploaded gets a reason to take one more.'],
+  ['Can we write our own pose ideas?', 'Yes, up to 5, each up to 100 characters. Inside jokes work best: a family saying, a nickname, a moment from your story. If you leave them empty, guests see five built-in ideas instead, and you can switch the card off.'],
+  ['Do pose ideas cost extra?', 'No. They come with the guest photo album ($39 once, or $79 with the full wedding day). Everything on this page is free to read and use however you collect photos.'],
+  ['What makes a good pose idea for guests?', 'Something a group can do in five seconds without moving furniture, that still works if one person is holding the phone at arm’s length. One clear instruction, a little silly, and no props you would need to hand out.'],
+];
+const VOICE_FAQ: QA = [
+  ['How does an audio guestbook work without a phone?', 'Guests scan your table QR code and tap Record on their own phone. They can listen back, record again, then send. The note goes straight to you. There is no handset to rent, set up, charge or post back.'],
+  ['How long can a voice note be?', 'Up to 60 seconds each, with a countdown and an automatic stop. On the day, the hint suggests 20 seconds, which is about right for a toast or a memory.'],
+  ['Who can hear the voice notes?', 'Only the two of you. Voice notes never show in the guest album, on the slideshow or to suppliers.'],
+  ['Which plan includes voice notes?', 'The Full wedding, $79 once. It also includes the guest photo album and private pages for each supplier. The $39 album on its own takes photos and videos, not voice notes.'],
+  ['Can we download the voice notes?', 'Yes. Download one note at a time, or use Download all on the Photos screen, which includes every voice note with the photos and videos.'],
+];
+const BUDGET_FAQ: QA = [
+  ['Is the wedding budget tracker free?', 'Yes, on every wedding, with no card. Both of you sign in to the same wedding and see the same numbers, so there is no spreadsheet to keep in sync.'],
+  ['Can we use different currencies?', 'Yes. Each cost has its own currency, so a villa in euros and flights in pounds sit side by side. Totals show in the home currency you pick, converted at daily European Central Bank rates, marked as approximate with the date of the rate.'],
+  ['Does it remind us when a payment is due?', 'Yes. Add a due date to a payment and Toast Roll emails you 7 days before it is due and again the day before. Tick it as paid and the reminders stop.'],
+  ['Can we keep receipts and contracts with each cost?', 'Yes. Attach a photo or a PDF to any cost, up to 10 per cost and 10 MB each, so the deposit receipt is next to the deposit.'],
+  ['What happens when we add a supplier?', 'If you give a supplier a price, a budget line appears for them in the Supplier category, linked to the supplier, so you never type the same cost twice.'],
+];
+const SHOTS_FAQ: QA = [
+  ['How many shots should a wedding shot list have?', 'Fewer than you think: 10 to 20 must-haves is plenty, mainly family groups and personal details. They will capture the ceremony, the kiss and the first dance anyway, so the list is for what they can’t guess: which relatives, which heirloom, which friends.'],
+  ['Is the shot list free?', 'Yes. The shot list and the must-play song list are part of the free planning tools. Sending them to your photographer and DJ on their own private pages, where they tick each item off on the day, comes with the Full wedding ($79 once).'],
+  ['How does the photographer get the list?', 'On the Full wedding, each supplier has a private link with only their part of the day. Photographers and videographers see the shot list in order of the day, with the people in each photo, and tick each one as it is taken. You see the tick and the time.'],
+  ['How do we tell the DJ which songs to play?', 'Add each must-play song to a moment of your day plan: the walk down the aisle, the cake, the first dance. Say when it starts and who gives the signal. The DJ or band sees the list on their page and ticks each song as it plays.'],
+  ['Can we add a playlist?', 'Yes, one share link per day from Spotify, Apple Music or YouTube Music. The DJ gets an Open playlist button next to the must-play list.'],
+];
 const TL_US_FAQ: QA = [
   ['How far in advance should we make our wedding day timeline?', 'Start a draft two to three months before the wedding, once your main vendors are booked, and finish it about two weeks before. Send each vendor their part a week out.'],
   ['What time should the ceremony start?', 'Work back from dinner and from sunset. A 3pm or 4pm ceremony puts dinner at a normal time; for outdoor portraits in golden hour, end the ceremony 30 to 60 minutes before sunset.'],
@@ -762,7 +796,7 @@ export const PAGES: Record<string, PageDef> = {
           <li><b>Give someone the job of packing it up</b> at the end of the night, so it comes home with you and not with the venue’s lost property.</li>
         </ul>
         <h2>Can we have more than one?</h2>
-        <p>Yes, and many couples do: a quick one for everyone, like signing a print or dropping a note in a jar, plus a photo album that collects everything guests take. Two is plenty. More than that splits guests’ attention and leaves each one half-filled.</p>
+        <p>Yes, and many couples do: a quick one for everyone, like signing a print or dropping a note in a jar, plus a photo album that collects everything guests take. Two is plenty. More than that splits guests’ attention and leaves each one half-filled. Want spoken messages? An <Link to="/audio-guestbook-alternative">audio guestbook without the phone</Link> takes voice notes on guests’ own phones.</p>
         <p>Planning the rest of the day? See the <Link to="/wedding-day-timeline-template">wedding day timeline template</Link>, print <Link to="/wedding-table-number-template">table numbers and place cards</Link>, or read <Link to="/how-to-collect-wedding-photos-from-guests">how to collect wedding photos from guests</Link>.</p>
         <Faq items={GB_FAQ} />
         <Cta text="Create your wedding, free" />
@@ -814,7 +848,7 @@ export const PAGES: Record<string, PageDef> = {
         <h2>Who can help with what</h2>
         <p>Your wedding party and family usually want to help; they just need a clear job. Good tasks to hand over: chasing RSVPs, collecting the outfits, putting together the emergency kit, setting up table numbers and place cards on the morning, being the one contact suppliers call on the day, and packing up at the end of the night. Write each job on the timeline you send out, with a name next to it.</p>
         <h2>Keep the money and the plan in one place</h2>
-        <p>A checklist tells you what to do; the details still need a home. Not sure what to budget? See the <Link to="/guides/average-wedding-cost-uk">average wedding cost in the UK</Link>. Plan the rest free in Toast Roll: a budget with payment reminders and receipts, a seating chart, and a day plan you can share with your suppliers.</p>
+        <p>A checklist tells you what to do; the details still need a home. Not sure what to budget? See the <Link to="/guides/average-wedding-cost-uk">average wedding cost in the UK</Link>. Plan the rest free in Toast Roll: a <Link to="/wedding-budget-tracker">wedding budget tracker</Link> with payment reminders and receipts, a seating chart, and a day plan you can share with your suppliers.</p>
         <p>More free tools: <Link to="/free-wedding-seating-chart">seating chart maker</Link> · <Link to="/wedding-day-timeline-template">wedding day timeline</Link> · <Link to="/wedding-order-of-the-day">order of the day (UK)</Link> · <Link to="/wedding-table-number-template">table numbers and place cards</Link> · <Link to="/tools/wedding-hashtag-generator">hashtag generator</Link></p>
         <Faq items={WC_FAQ} />
         <Cta text="Plan the rest free" />
@@ -885,7 +919,7 @@ export const PAGES: Record<string, PageDef> = {
           <li><b>Decide your guest number,</b> then do the arithmetic: if your budget is £15,000 and you invite 75 guests, that’s £200 a head for everything.</li>
           <li><b>Rank your priorities.</b> Pick the two or three things that matter most, such as the food, the photographs or the band, and spend there. Go simpler on the rest.</li>
           <li><b>Keep a buffer,</b> for example 5 to 10%, for the things that always appear late: alterations, extra hours, delivery charges, a last-minute guest.</li>
-          <li><b>Write down every payment date.</b> Deposits are spread across the year, and balances often fall due in the last few weeks, when money is tightest.</li>
+          <li><b>Write down every payment date.</b> Deposits are spread across the year, and balances often fall due in the last few weeks, when money is tightest. A free <Link to="/wedding-budget-tracker">wedding budget tracker</Link> can email you before each one.</li>
         </ol>
         <h2>A worked example</h2>
         <p>Here’s one way a couple might split a £15,000 budget for 70 guests. It’s an illustration of the arithmetic, not survey data: your own split will depend on what you care about most.</p>
@@ -998,9 +1032,293 @@ export const PAGES: Record<string, PageDef> = {
         </table></div>
         <h2>Your guests’ details stay private</h2>
         <p>A guest only ever sees their own household’s names and reply, never who else is invited. Email addresses are used to send your invitation and reminders, nothing else, and every email has a link to stop them. You can delete a reply or a household at any time.</p>
-        <p>On the day itself, the same wedding has a <Link to="/wedding-photo-qr-code">QR code album</Link> for guest photos and a <Link to="/wedding-run-of-show">run of show</Link> for your suppliers. Start with the free planning tools and add those when you want them.</p>
+        <p>For the details every guest asks about, such as the schedule, what to wear and where to stay, publish a free <Link to="/wedding-guest-information-page">wedding guest information page</Link> and put its QR code on the invitation. On the day itself, the same wedding has a <Link to="/wedding-photo-qr-code">QR code album</Link> for guest photos and a <Link to="/wedding-run-of-show">run of show</Link> for your suppliers. Start with the free planning tools and add those when you want them.</p>
         <Faq items={RSVP_FAQ} />
         <Cta text="Create your wedding, free" />
+      </Page>
+    ),
+  },
+  '/wedding-guest-information-page': {
+    title: 'Wedding Guest Information Page, Free with a QR Code',
+    description: 'A free wedding guest information page: schedule, venue map, what to wear, where to stay and your honeymoon fund, on one QR code that later collects photos.',
+    faq: GUESTINFO_FAQ,
+    render: () => (
+      <Page eyebrow="Guest page" h1="A wedding guest information page, without building a website">
+        <p className="lead">Guests ask the same five things: when does it start, where is it, what do I wear, where do I stay, and how do I get there. A Toast Roll guest page answers them on one short page behind one QR code. Put the code on your invitations now, and on the day the same code opens your guest photo album. It’s free on every wedding.</p>
+        <h2>What goes on the page</h2>
+        <div className="guide-two">
+          <figure className="guide-fig">
+            <img src="/guides/wedding-guest-info-page-phone.webp" width="600" height="1231" loading="lazy" alt="A wedding guest page on a phone: the venue Villa Cimbrone with an Open in Maps link, what to wear, stay and travel with a hotel and shuttle times, and an Add to our honeymoon button." />
+            <figcaption className="note">Ana and Leo’s guest page, from a test wedding.</figcaption>
+          </figure>
+          <ul>
+            <li><b>The schedule.</b> Only the moments you tick show to guests, so hair and make-up or supplier setup stay private. Each one shows its time and place, and a weekend with a welcome dinner shows both days.</li>
+            <li><b>Where.</b> Your venue, with an Open in Maps button that drops a pin in the right place.</li>
+            <li><b>What to wear.</b> A dress code in your own words, up to 500 characters. Say why as well as what: “the ceremony is on grass” does more than “no stilettos”.</li>
+            <li><b>Stay and travel.</b> Hotel blocks, shuttle times, ferries, parking. Links you paste become buttons guests can tap.</li>
+            <li><b>RSVP and honeymoon fund.</b> Two buttons that open any page you choose, as long as the link starts with https.</li>
+          </ul>
+        </div>
+        <h2>Why one page beats a group chat</h2>
+        <p>The details for a wedding change. The shuttle moves to half past three, the dinner moves indoors, the dress code gets a note about the steps. In a group chat, the old message is still there and gets screenshot and forwarded. On a guest page, there is one current version: edit it and every guest who opens the link sees the change at once.</p>
+        <p>Times are shown in the venue’s time zone, with a note saying so, which matters when guests are flying in. If you switch a moment to its plan B place because of the weather, the guest page shows the new place too.</p>
+        <h2>One QR code from invitation to photos</h2>
+        <p>The guest page lives at the same short link and QR code as your <Link to="/wedding-photo-qr-code">wedding photo QR code</Link>. Print it on the invitation or the save-the-date and guests can check the details any time. On the wedding day the page leads with a big button to add photos and videos, and the information sits underneath for anyone who still needs the address. Nobody has to keep track of two codes.</p>
+        <p>If you don’t buy the photo album, the page still works: guests see the information and a line saying photos open on the day. You can add the album later without reprinting anything.</p>
+        <h2>RSVP: a link or personal invitations</h2>
+        <p>The RSVP button can point to any form you already use. If you send Toast Roll’s <Link to="/free-wedding-rsvp">free wedding RSVP</Link> invitations instead, each household replies with its own private link, so the guest page tells guests to use the link in their invitation rather than showing a shared form. Every yes then goes onto your seating plan with any food needs.</p>
+        <h2>What guests never see</h2>
+        <p>The page is built from the fields above and nothing else. Suppliers, call times, the budget, the seating plan, plan B notes and any moment you haven’t ticked stay in your dashboard. If a wedding planner or venue manages your wedding on Toast Roll, their team can edit the guest page for you, and nothing else of yours shows on it.</p>
+        <h2>How to set it up</h2>
+        <ol>
+          <li><b>Create your wedding</b> with your names, date and venue. It’s free and takes a minute.</li>
+          <li><b>Open the Guest page tab</b> and tick the moments guests should see.</li>
+          <li><b>Write what to wear and stay and travel,</b> and paste your RSVP and honeymoon fund links if you have them.</li>
+          <li><b>Preview it</b> exactly as a guest will see it, then press Publish. You can’t publish an empty page by mistake.</li>
+          <li><b>Download the QR code</b> as an image for your invitations, or copy the link into a message.</li>
+        </ol>
+        <p>Unpublish takes the page down at once if plans change. The <Link to="/sample-dashboard#guest">sample dashboard</Link> shows the Guest page tab with an example wedding, and the <Link to="/wedding-photo-ideas-for-guests">pose ideas for guests</Link> sit on the same page once the album opens.</p>
+        <h2>What to write in each section</h2>
+        <h3>What to wear</h3>
+        <p>Name the dress code, then add what guests can’t guess: the ground (grass, sand, cobbles), the temperature after dark, whether the ceremony is in a church that expects covered shoulders, and any colours you’d rather they avoided. Two or three sentences are plenty.</p>
+        <h3>Stay and travel</h3>
+        <p>Give the hotel name, how to get your rate, and the date the block runs out. Then the journey: nearest airport or station, the shuttle times in both directions, taxi numbers, and parking. Paste booking links so guests can tap straight through.</p>
+        <Faq items={GUESTINFO_FAQ} />
+        <Cta text="Make your guest page, free" />
+      </Page>
+    ),
+  },
+  '/wedding-photo-ideas-for-guests': {
+    title: 'Wedding Photo Ideas for Guests: 24 Fun Group Poses',
+    description: 'Fun wedding photo ideas for guests: 24 group poses that take five seconds and no props, plus how to show one at a time on the guest photo upload page.',
+    faq: POSES_FAQ,
+    render: () => (
+      <Page eyebrow="Pose ideas" h1="Wedding photo ideas for guests: 24 group poses">
+        <p className="lead">Guests take plenty of photos at a wedding, but most are the same shot: everyone in a line, smiling at an arm’s-length phone. A pose idea gives a group something to do. These 24 take a few seconds, need no props and still work when one person holds the phone. Use them on table cards, in a speech, or let Toast Roll show one at a time on your guest upload page.</p>
+        <h2>Classic, with a twist</h2>
+        <ol>
+          <li><b>The oil painting.</b> Stand stiff and deadly serious, like an 1800s family portrait.</li>
+          <li><b>The album cover.</b> Everyone looks in a different direction, nobody smiles.</li>
+          <li><b>The team photo.</b> Tall ones at the back, arms folded, front row crouching.</li>
+          <li><b>Height order.</b> Line up shortest to tallest, everyone deadpan.</li>
+          <li><b>The reverse.</b> Turn your backs to the camera and look over one shoulder.</li>
+          <li><b>Mirror pose.</b> Find whoever is wearing the same colour and copy each other exactly.</li>
+        </ol>
+        <h2>Acting it out</h2>
+        <ol start={7}>
+          <li><b>Wrong wedding.</b> Look shocked, as if you just realised you’re at the wrong wedding.</li>
+          <li><b>Paparazzi.</b> Crowd round one guest, phones out, like a celebrity just arrived.</li>
+          <li><b>The hype squad.</b> Cheer at the camera as if the couple just walked in.</li>
+          <li><b>Slow-motion run.</b> Walk at the camera like the last scene of a film.</li>
+          <li><b>Disaster movie.</b> Everyone points at something terrible just behind the photographer.</li>
+          <li><b>Signature move.</b> Freeze halfway through your best dance move.</li>
+          <li><b>The proposal.</b> Recreate how the couple got engaged, as badly as you can.</li>
+          <li><b>Who said it?</b> Everyone points at the guest most likely to give a long speech.</li>
+        </ol>
+        <h2>With the couple</h2>
+        <ol start={15}>
+          <li><b>Toast to them.</b> Glasses up, eyes on the couple, not the camera.</li>
+          <li><b>Their first date.</b> Two guests recreate the couple’s first date, the rest watch.</li>
+          <li><b>Lift the groom.</b> Or the bride. Or attempt to.</li>
+          <li><b>The bouquet.</b> Everyone reaches for it at once.</li>
+          <li><b>Old photo, new photo.</b> Recreate a photo the group took years ago, same pose.</li>
+          <li><b>Whispering.</b> Everyone whispers in the couple’s ears at once.</li>
+        </ol>
+        <h2>Quick ones for small groups</h2>
+        <ol start={21}>
+          <li><b>Selfie stack.</b> Heads stacked from tallest at the top.</li>
+          <li><b>Shoe photo.</b> Point the camera at the floor: everyone’s shoes in a circle.</li>
+          <li><b>Three words.</b> Mouth the same three words, mid-sentence, eyes wide.</li>
+          <li><b>Nonna approves.</b> One person looks stern, everyone else hides behind them.</li>
+        </ol>
+        <h2>Write your own</h2>
+        <p>The best pose ideas come from your own story: a phrase your family always says, a trip the friends took together, a nickname. Keep each to one instruction a group can follow in five seconds. If it needs a prop, it won’t happen. If it needs a long explanation, nobody will read it on a phone in a loud room.</p>
+        <h2>Show one idea at a time on the upload page</h2>
+        <div className="guide-two">
+          <figure className="guide-fig">
+            <img src="/guides/wedding-guest-pose-idea-phone.webp" width="600" height="1231" loading="lazy" alt="The guest upload page on a phone: a Leave a voice note card, then a Pose idea card reading Slow-motion run: walk at the camera like the end of a film, with an Another idea button." />
+            <figcaption className="note">A pose idea on the guest page, under the voice note card.</figcaption>
+          </figure>
+          <ul>
+            <li><b>Guests see one idea at a time,</b> with an Another idea button. The order is shuffled and the same idea never shows twice in a row.</li>
+            <li><b>It shows before they upload and again after,</b> on the thank-you screen, so a group that just added photos has a reason to take one more.</li>
+            <li><b>You write up to 5 of your own,</b> each up to 100 characters, with a live preview. Leave them empty and guests see five built-in ideas instead.</li>
+            <li><b>You can switch it off</b> if you’d rather keep the page plain.</li>
+          </ul>
+        </div>
+        <p>Pose ideas come with the guest photo album: guests scan a <Link to="/wedding-photo-qr-code">wedding photo QR code</Link> on the table and add photos and videos from their phone browser, with no app. The album is $39 once per wedding, or part of the $79 full wedding day. See <Link to="/how-to-collect-wedding-photos-from-guests">how to collect wedding photos from guests</Link> for the other ways, compared.</p>
+        <h2>How to get guests to actually do them</h2>
+        <p>A pose idea works when someone reads it out. Ask one confident guest per table, often the person who already has their phone up, to be in charge of it. Put the ideas where people are already holding their phones: on the table card next to the QR code, or on the upload page itself. And keep the photographer out of it. Pose ideas are for the guests’ own photos, the candid, silly ones your photographer isn’t there to take.</p>
+        <h2>Other places to use them</h2>
+        <ul>
+          <li><b>Table cards.</b> Print two or three ideas next to the QR code on each table, a different set per table.</li>
+          <li><b>The best man’s speech.</b> End with one: “everyone, the wrong-wedding face, now”.</li>
+          <li><b>A photo booth sign.</b> Prop-free ideas work better than a basket of glasses nobody puts back.</li>
+          <li><b>Your guest page.</b> A <Link to="/wedding-guest-information-page">wedding guest information page</Link> uses the same QR code, so guests find the schedule and the pose ideas in one place.</li>
+        </ul>
+        <Faq items={POSES_FAQ} />
+        <Cta text="Create your wedding, free" />
+      </Page>
+    ),
+  },
+  '/audio-guestbook-alternative': {
+    title: 'Audio Guestbook Alternative: Voice Notes, No Phone',
+    description: 'An audio guestbook alternative with no rented phone: guests scan a QR code and record a voice note of up to 60 seconds on their phone. Only you hear it.',
+    faq: VOICE_FAQ,
+    render: () => (
+      <Page eyebrow="Voice notes" h1="An audio guestbook without the vintage phone">
+        <p className="lead">An audio guestbook lets guests leave you a spoken message instead of a line in a book. The usual way is a vintage handset on a table that records when lifted. Toast Roll does it with the phone every guest already has: they scan the QR code on their table, tap Record, and the note goes straight to you. Only the two of you can hear it.</p>
+        <h2>How the voice notes work</h2>
+        <div className="guide-two">
+          <figure className="guide-fig">
+            <img src="/guides/wedding-voice-notes-phone.webp" width="600" height="1031" loading="lazy" alt="The couple’s Voice notes screen on a phone: 9 messages, only the two of you can hear them, and a player showing a note from Nonna, 9 seconds long." />
+            <figcaption className="note">The Voice notes screen in the <Link to="/sample-dashboard#voice">sample dashboard</Link>.</figcaption>
+          </figure>
+          <ol>
+            <li><b>A guest scans your table QR code</b> and taps Leave a voice note. The page opens in their phone browser: no app, no account.</li>
+            <li><b>They record up to 60 seconds,</b> with a countdown and an automatic stop. On the day, the hint suggests about 20 seconds.</li>
+            <li><b>They listen back,</b> then send it or record again. Empty or silent recordings are caught before they send.</li>
+            <li><b>You hear it on your Voice notes screen,</b> with who recorded it, when, and how long it is.</li>
+          </ol>
+        </div>
+        <h2>Voice notes compared with a phone audio guestbook</h2>
+        <div className="tbl-wrap"><table className="cmp">
+          <thead><tr><th></th><th>Rented or bought phone</th><th>Toast Roll voice notes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Setup</th><td>Charge it, set the greeting, put it on a table with a sign</td><td>Already on the QR code at every table</td></tr>
+            <tr><th scope="row">Queue</th><td>One guest at a time, at one spot</td><td>Everyone at once, from their seat</td></tr>
+            <tr><th scope="row">Privacy for the guest</th><td>Recorded in the middle of the party</td><td>Step outside, record, listen back, send</td></tr>
+            <tr><th scope="row">Getting the files</th><td>After the wedding, from the device</td><td>As they arrive, on your phone</td></tr>
+            <tr><th scope="row">Returns and damage</th><td>Post it back, or own a phone you’ll use once</td><td>Nothing to return</td></tr>
+          </tbody>
+        </table></div>
+        <p>The vintage phone has one real advantage: it is an object on a table that people notice, and lifting a handset is fun. If that ritual matters to you, keep it. If you want the messages without the logistics, voice notes on guests’ own phones get more of them, from more people, including the ones who never made it to the phone table.</p>
+        <h2>Only the two of you hear them</h2>
+        <p>Voice notes are private by design. They never appear in the guest album, even when guests can see each other’s photos, and they never play on the <Link to="/live-wedding-slideshow">live slideshow</Link> or reach your suppliers. Guests are told on the card that only the couple hears it, which is why people say things they wouldn’t say in a speech.</p>
+        <h2>After the wedding</h2>
+        <p>Play any note from the list, with a now-playing bar at the top. Each note shows the guest’s name if they added one, and the moment of the day it was recorded, such as during dinner. Move a note to a different moment, delete one, or download it. Download all on the Photos screen gives you every voice note with the photos and videos in one go, so nothing is stuck in an app.</p>
+        <h2>Prompts that get better messages</h2>
+        <p>A blank “say something” makes people freeze. A small prompt on the table card or in a speech helps:</p>
+        <ul>
+          <li>Tell us how you met one of us.</li>
+          <li>Give us one piece of advice for our first year.</li>
+          <li>What do you hope we are doing in ten years?</li>
+          <li>Tell us a story we’ve never heard.</li>
+          <li>Older relatives: tell us about your own wedding day.</li>
+        </ul>
+        <p>Grandparents’ messages are the ones couples play most often years later. Ask someone to sit with them and press Record on their phone if they’d rather not scan a code themselves.</p>
+        <h2>How to set it up</h2>
+        <ol>
+          <li><b>Create your wedding</b> for free with your names, date and venue.</li>
+          <li><b>Choose the Full wedding</b> when you open the album. If you already have the $39 album, the upgrade is $40.</li>
+          <li><b>Print the table cards</b> from your dashboard, four to a page on A4 or Letter. The same QR code opens photos, videos and voice notes.</li>
+          <li><b>Add a line to the card or the welcome sign,</b> such as “Scan to leave us a voice note”, and ask your MC to mention it once after the speeches.</li>
+          <li><b>Scan your own code and record a test note</b> before the day, so you know what guests will see and hear.</li>
+        </ol>
+        <h2>What it costs</h2>
+        <p>Voice notes come with the Full wedding, $79 once. It includes the guest photo album (photos and videos in original quality), voice notes, and a private page for every supplier with their part of the day. The $39 album on its own takes photos and videos but not voice notes. There is no subscription, and guests never pay anything. Comparing guest book ideas? See <Link to="/blog/wedding-guest-book-alternatives">wedding guest book alternatives</Link>.</p>
+        <Faq items={VOICE_FAQ} />
+        <Cta text="Create your wedding, free" />
+      </Page>
+    ),
+  },
+  '/wedding-budget-tracker': {
+    title: 'Free Wedding Budget Tracker, Multi-Currency · Toast Roll',
+    description: 'Free wedding budget tracker for two: costs in any currency, payment due dates with email reminders, receipts per line and suppliers linked to their costs.',
+    faq: BUDGET_FAQ,
+    render: () => (
+      <Page eyebrow="Budget" h1="A free wedding budget tracker that handles more than one currency">
+        <p className="lead">A wedding budget is a list of costs that keeps changing: quotes turn into deposits, deposits into balances, and something always comes in over. Toast Roll’s budget keeps the planned and agreed amount for every cost, the payments against it, the due dates and the receipts, and both of you see the same numbers. Each cost can be in its own currency, which matters the moment the wedding is abroad. It’s free.</p>
+        <h2>What it tracks</h2>
+        <div className="guide-two">
+          <figure className="guide-fig">
+            <img src="/guides/wedding-budget-tracker-phone.webp" width="600" height="1231" loading="lazy" alt="A wedding budget on a phone with totals in pounds: agreed about £43,189 of about £46,360 planned, £5,404 paid, the next payment of €4,320 to the caterer, and euro costs shown with their pound value." />
+            <figcaption className="note">A destination wedding in Italy, tracked in pounds. Euro costs show their converted value underneath.</figcaption>
+          </figure>
+          <ul>
+            <li><b>Every cost, planned and agreed.</b> Planned is what you set aside; agreed is the quote you accepted. Costs that go over plan are counted at the top.</li>
+            <li><b>Payments.</b> Deposits and balances, each with an amount, an optional due date and a paid tick.</li>
+            <li><b>The next payment.</b> The top of the page always says what is due next, to whom and when, and flags anything overdue.</li>
+            <li><b>Categories.</b> Fifteen, from venue and catering to rings, transport and favours, so you can see where the money goes.</li>
+            <li><b>Notes and receipts.</b> A note on each cost, and photos or PDFs of quotes, contracts and receipts.</li>
+          </ul>
+        </div>
+        <h2>Costs in more than one currency</h2>
+        <p>Destination weddings and couples from two countries rarely pay everything in one currency. The venue and caterer bill in euros, the flights and the suit are in pounds, the band wants dollars. Most budget templates force you to convert every quote by hand and then the rate moves.</p>
+        <p>Here, each cost keeps its own currency, exactly as the supplier quoted it. You choose a home currency for the totals, and every other amount is converted at the daily European Central Bank rate, shown with an approximate sign and the date of the rate. The cost itself never changes: if the rate moves, only the converted total does. When you pay the caterer in euros, you record the payment in euros.</p>
+        <h2>Payment reminders by email</h2>
+        <p>Give a payment a due date and Toast Roll emails you seven days before it is due and again the day before. One email per wedding covers everything due, so you don’t get a pile of them. Tick the payment as paid and it drops out of the reminders and into the paid total.</p>
+        <h2>Suppliers and the budget stay in step</h2>
+        <p>When you add a supplier with a price in the day planner, a budget line appears for them automatically, linked to that supplier. Change the price in one place and you’re not left with two numbers that disagree. Suppliers never see your budget: their private pages show only their part of the day.</p>
+        <h2>How to set up your wedding budget</h2>
+        <ol>
+          <li><b>Pick your total first.</b> Decide what you can spend before you get quotes, not after. Our <Link to="/guides/average-wedding-cost-uk">average wedding cost in the UK</Link> guide shows how real budgets split.</li>
+          <li><b>Add a planned amount for each big cost:</b> venue, catering, photography, music, attire, flowers. The big six usually make up most of the total.</li>
+          <li><b>Update the agreed amount when you book,</b> and add the deposit and balance as payments with their due dates.</li>
+          <li><b>Attach the contract</b> to the cost, so the cancellation terms are where you’ll look for them.</li>
+          <li><b>Keep a line for the small things</b> that always appear in the last month: postage, alterations, tips, a taxi home.</li>
+        </ol>
+        <p>The <Link to="/guides/wedding-checklist">wedding checklist</Link> shows when each payment usually falls, month by month.</p>
+        <h2>Plan it with your AI assistant</h2>
+        <p>If you use Claude or another AI assistant, you can connect it to your wedding and ask it to add costs, record payments or check what is due this month. See <Link to="/plan-your-wedding-with-ai">plan your wedding with AI</Link>. Every change shows in the budget straight away, for both of you.</p>
+        <h2>What it costs, and the limits</h2>
+        <p>The budget is part of the free planning tools on every wedding, with the <Link to="/free-wedding-rsvp">RSVP</Link>, seating chart, day plan and checklist. It holds up to 200 costs, with up to 10 files per cost (10 MB each) and 100 files per wedding. You pay only if you want the guest photo album ($39 once) or the full wedding day with supplier pages ($79 once). The <Link to="/sample-dashboard#budget">sample dashboard</Link> has a budget to try.</p>
+        <Faq items={BUDGET_FAQ} />
+        <Cta text="Start your budget, free" />
+      </Page>
+    ),
+  },
+  '/wedding-shot-list': {
+    title: 'Wedding Shot List & Must-Play Song List · Toast Roll',
+    description: 'Make a wedding shot list and a must-play song list, free: must-have photos by moment, songs with their cue, then the photographer and DJ tick them off.',
+    faq: SHOTS_FAQ,
+    render: () => (
+      <Page eyebrow="Shots and songs" h1="Wedding shot list and must-play song list">
+        <p className="lead">Your photographer knows how to shoot a wedding. What they don’t know is that Nonna Rosa wants a photo with all eleven grandchildren, or that the earrings were your mother’s. Your DJ knows how to fill a dance floor, but not which song you walk back up the aisle to, or who tells them to press play. Two short lists fix that. Toast Roll lets you write both for free, tied to the moments of your day.</p>
+        <h2>The wedding shot list</h2>
+        <div className="guide-two">
+          <figure className="guide-fig">
+            <img src="/guides/wedding-shot-list-phone.webp" width="600" height="1231" loading="lazy" alt="A wedding shot list on a phone, grouped by the time of day: Ana putting on her mother’s earrings at 10:00, Ana and Leo on the Terrace of Infinity at 13:00 marked as a must-have, the rings at the ceremony, and both families together." />
+            <figcaption className="note">Shots grouped by the moment they happen. A star marks a must-have.</figcaption>
+          </figure>
+          <ul>
+            <li><b>Start from common photos,</b> twenty of them, from the rings and getting ready to the first dance and the exit, or write your own.</li>
+            <li><b>Say who’s in it.</b> Names, not “family”: the photographer can then ask for people by name.</li>
+            <li><b>Tie it to a moment,</b> such as the aperitivo, or leave it for any time.</li>
+            <li><b>Star the must-haves,</b> so a busy photographer knows which ones can’t be missed.</li>
+            <li><b>See progress.</b> A bar shows how many have been taken.</li>
+          </ul>
+        </div>
+        <h3>What belongs on it</h3>
+        <p>Keep it short. A photographer will cover the ceremony, the kiss, the cake and the first dance without being asked. The list is for what they can’t guess:</p>
+        <ul>
+          <li><b>Family groups, by name.</b> Both families together, each side, grandparents, the cousins. These are the photos people ask for later.</li>
+          <li><b>Friend groups.</b> The university friends, the team, the colleagues who flew in.</li>
+          <li><b>Details with a story.</b> An heirloom, a borrowed veil, a handwritten note, a dish from home.</li>
+          <li><b>Places.</b> A view you chose the venue for, at the light you want.</li>
+        </ul>
+        <p>Ten to twenty items is plenty. A list of a hundred shots turns the photographer into someone ticking boxes instead of watching the day. Family groups go fastest when someone who knows everyone calls the names, which is a good job for a cousin or the best man.</p>
+        <h2>The must-play song list</h2>
+        <div className="guide-two">
+          <figure className="guide-fig">
+            <img src="/guides/wedding-must-play-songs-phone.webp" width="600" height="1231" loading="lazy" alt="A must-play song list on a phone: Canon in D for the ceremony as Ana starts down the aisle, Signed, Sealed, Delivered as the rings are exchanged, Volare for the cake cutting, and La Vie en Rose for the first dance, each with a time." />
+            <figcaption className="note">Each song sits on a moment, with when it plays and who gives the signal.</figcaption>
+          </figure>
+          <ul>
+            <li><b>The song and the artist,</b> and a listen link so the DJ gets the right version.</li>
+            <li><b>The moment it belongs to,</b> from your day plan, with its time.</li>
+            <li><b>When exactly it plays:</b> as the bride starts down the aisle, as the rings are exchanged, straight after the first dance.</li>
+            <li><b>Who gives the signal,</b> such as the celebrant or the coordinator, so nobody waits for a cue that never comes.</li>
+            <li><b>A playlist link</b> per day from Spotify, Apple Music or YouTube Music, for everything that isn’t a must-play.</li>
+          </ul>
+        </div>
+        <p>A do-not-play list helps too: a song from an ex, a track one family can’t stand. Tell the DJ directly; the must-play list is for the songs that have to happen.</p>
+        <h2>The photographer and DJ tick them off on the day</h2>
+        <p>On the Full wedding, each supplier gets a private page with only their part of the day, in their own language. The photographer and videographer see the shot list in the order of the day, with the people in each photo. The DJ or band sees the must-play songs with their cues and the playlist. Each of them ticks an item as it’s done, and you see the tick with the time and their name. If the day runs late and you shift the plan, their lists move with it. See <Link to="/wedding-run-of-show">the wedding run of show for suppliers</Link> for how those pages work.</p>
+        <h2>What it costs</h2>
+        <p>Writing the shot list and song list is free, as part of the planning tools with the budget, the day plan, the <Link to="/free-wedding-rsvp">RSVP</Link> and the seating chart. Up to 200 shots and 100 songs per wedding. Sending them to suppliers on their private pages, with ticks on the day, comes with the Full wedding: $79 once, which also includes the guest photo album and voice notes. Build your <Link to="/wedding-day-timeline-template">wedding day timeline</Link> first, so every shot and song has a moment to sit on.</p>
+        <Faq items={SHOTS_FAQ} />
+        <Cta text="Start your lists, free" />
       </Page>
     ),
   },
@@ -1213,11 +1531,11 @@ export const PAGES: Record<string, PageDef> = {
           </ul>
         </div>
         <h2>Before and after the wedding day</h2>
-        <p>Some couples use the album as their guest book too: guests add photos and short video messages instead of signing a page. For more ideas, see these <Link to="/blog/wedding-guest-book-alternatives">wedding guest book alternatives</Link>. The album stays open for a year, so the same code works for the whole celebration. Put it on the table at the rehearsal dinner or welcome drinks, the morning-after brunch, or the second party for friends who couldn’t travel, and every photo lands in the same album. Guests who come home and find more photos on their phone weeks later can still add them with the short link.</p>
+        <p>Some couples use the album as their guest book too: guests add photos and short video messages instead of signing a page. For more ideas, see these <Link to="/blog/wedding-guest-book-alternatives">wedding guest book alternatives</Link>. The album stays open for a year, so the same code works for the whole celebration. Before the wedding, the same code can open a <Link to="/wedding-guest-information-page">wedding guest information page</Link> with the schedule, dress code and travel details. Put it on the table at the rehearsal dinner or welcome drinks, the morning-after brunch, or the second party for friends who couldn’t travel, and every photo lands in the same album. Guests who come home and find more photos on their phone weeks later can still add them with the short link.</p>
         <h2>Where to put the QR code at a wedding</h2>
         <ul>
           <li><b>On every table.</b> Guests are seated with their phones out during dinner and the speeches. One sign by the door gets walked past.</li>
-          <li><b>At the bar and the photo booth,</b> where people wait and take pictures anyway.</li>
+          <li><b>At the bar and the photo booth,</b> where people wait and take pictures anyway. Give them something to do with a few <Link to="/wedding-photo-ideas-for-guests">wedding photo ideas for guests</Link>.</li>
           <li><b>On the welcome sign</b> or the seating plan, so guests see it on arrival.</li>
           <li><b>On the back of the menu or order of service.</b></li>
           <li><b>In a message the morning after.</b> That’s when guests scroll through what they took. Send the short link with a thank-you.</li>
@@ -1316,6 +1634,7 @@ export const PAGES: Record<string, PageDef> = {
           <li>Put a QR on every table, not one sign at the entrance.</li>
           <li>Put a <Link to="/live-wedding-slideshow">live wedding slideshow</Link> on a venue TV or projector so guests see their photos appear on the big screen.</li>
           <li>Have the MC mention it once, after the speeches.</li>
+          <li>Give guests something to shoot: <Link to="/wedding-photo-ideas-for-guests">fun group poses</Link> on the table card or the upload page.</li>
           <li>Send the link again the morning after: that’s when guests look through what they took.</li>
           <li>Let guests see the album. Seeing others’ photos prompts people to add theirs.</li>
         </ul>
@@ -1398,6 +1717,7 @@ export const PAGES: Record<string, PageDef> = {
           <li><b>The free plan stops at 50 guest uploads.</b> That’s less than one photo per guest at a 60-guest wedding.</li>
           <li><b>Uploads close on a timer.</b> The $49 Wedding plan accepts uploads for 6 months, and the $29 Embed plan for 3. Toast Roll stays open for uploads for a year for $39.</li>
           <li><b>Seating is on the top plan only.</b> Wedibox’s live seating chart comes with the $79 All-In-One plan. Toast Roll’s seating chart, budget and day plan are free on every wedding.</li>
+          <li><b>The audio guestbook needs the Wedding plan.</b> Toast Roll’s voice notes come with the $79 Full wedding: an <Link to="/audio-guestbook-alternative">audio guestbook alternative</Link> on guests’ own phones, with no handset.</li>
         </ul>
         <h2>How Toast Roll works at a wedding</h2>
           <ol>
@@ -1724,7 +2044,7 @@ export const PAGES: Record<string, PageDef> = {
         </ul>
         <p>Add 10 to 15 minutes of slack before the ceremony and before dinner. Those are where days usually slip.</p>
         <h2>Sharing the timeline with vendors</h2>
-        <p>Your vendors don’t need the whole day. The DJ needs music cues and announcement times, the photographer needs the must-take photos and when the light is best, and the caterer needs service times. A ten-page master schedule sent as a PDF tends to go unread.</p>
+        <p>Your vendors don’t need the whole day. The DJ needs music cues and announcement times, the photographer needs the must-take photos and when the light is best (see the <Link to="/wedding-shot-list">wedding shot list and must-play song list</Link>), and the caterer needs service times. A ten-page master schedule sent as a PDF tends to go unread.</p>
         <ul>
           <li><b>Send each vendor their part,</b> with their call time, where to park and who to ask for on the day.</li>
           <li><b>Name one point of contact</b> on the day, a coordinator or a calm friend, so vendors aren’t calling you.</li>
@@ -1873,7 +2193,7 @@ export const PAGES: Record<string, PageDef> = {
         <p>Each supplier opens one link and sees only their part: the band sees “Stop and hand over to DJ Putra” at 18:28, and the DJ sees “Take over from Butterfly Trio” on the same moment. The coordinator sees all of it.</p>
 
         <h2>1. Add your suppliers</h2>
-        <p>In the Suppliers tab, add each one with their role (DJ, band, photographer, videographer, caterer, florist, venue, fireworks, MC, coordinator), their language and a phone number or email. Each gets a private link: no app, no account.</p>
+        <p>In the Suppliers tab, add each one with their role (DJ, band, photographer, videographer, caterer, florist, venue, fireworks, MC, coordinator), their language and a phone number or email. Each gets a private link: no app, no account. The photographer’s page carries your <Link to="/wedding-shot-list">wedding shot list</Link> and the DJ’s your must-play songs.</p>
 
         <h2>2. Put them on timeline items</h2>
         <p>Open a timeline item and tick who’s involved. Each person gets a short note for that moment, such as “Entry track from the first chorus”. Their page shows only the items they’re on. Buttons and labels appear in their language; your notes appear exactly as you typed them.</p>
