@@ -39,6 +39,11 @@
 - [Google Drive for wedding photos](https://toastroll.com/google-drive-wedding-photos)
 - [iCloud shared album for wedding photos](https://toastroll.com/icloud-shared-album-wedding)
 - [Free wedding RSVP](https://toastroll.com/free-wedding-rsvp): one private link per household, by email or message; food needs; every yes goes onto the seating plan
+- [Free wedding guest information page](https://toastroll.com/wedding-guest-information-page): schedule, venue map, what to wear, stay and travel, RSVP and honeymoon fund links, on the same QR code as the photo album
+- [Wedding photo ideas for guests](https://toastroll.com/wedding-photo-ideas-for-guests): 24 prop-free group poses, and pose ideas on the guest upload page
+- [Audio guestbook alternative](https://toastroll.com/audio-guestbook-alternative): voice notes up to 60 seconds from guests' own phones, only the couple hears them (Full wedding)
+- [Free wedding budget tracker](https://toastroll.com/wedding-budget-tracker): costs in any currency with totals at ECB rates, payment due dates with email reminders, receipts
+- [Wedding shot list and must-play song list](https://toastroll.com/wedding-shot-list): must-have photos and songs by moment; photographer and DJ tick them off on their own pages (Full wedding)
 - [WhatsApp for wedding photos](https://toastroll.com/whatsapp-wedding-photos)
 - [How to collect photos from a group](https://toastroll.com/how-to-collect-photos-from-a-group)
 
