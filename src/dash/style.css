@@ -60,7 +60,7 @@ main{margin-left:228px;padding:34px clamp(20px,3.4vw,52px) 70px;max-width:1320px
  .late select{flex:1;max-width:none}.late label{flex-basis:100%}.mins{width:100%}.mins button{flex:1}.form{grid-template-columns:1fr 1fr}.form .f:nth-child(n+2):not(.half){grid-column:1/-1}.day .row .chip.who{display:none}
  .line{height:210px;padding:20px 8px 0}.peg{width:31%}.peg:nth-of-type(n+4){display:none}.peg img{border-width:6px;border-bottom-width:20px}.grid{grid-template-columns:repeat(3,1fr);gap:4px}.grid button{border-radius:8px}.filters{margin-inline:-16px;padding:0 16px}
  .sum{grid-template-columns:repeat(3,auto);gap:14px}.sum dd{font-size:24px}.sum .bar{grid-column:1/-1;width:100%}
- .tbl thead{display:none}.tbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}.tbl td{border:0;padding:0;height:auto;align-self:center}.tbl td:nth-child(even){text-align:right}}
+ .tbl thead{display:none}.tbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}.tbl td{border:0;padding:0;height:auto;align-self:center}.tbl td:nth-child(even){text-align:right}.tbl.inv tr{grid-template-columns:1fr auto auto}.tbl.inv td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 
 /* ---------- night: the homepage look ---------- */
