@@ -225,3 +225,4 @@ body{padding-bottom:var(--bar,0)}.side{bottom:var(--bar,0px)}
 a.link{display:inline-flex;align-items:center}.tbl .link{color:var(--ink)}
 /* the guest reply in the Invitations phone: the same pills guests get */
 .ph .btn.p{background:var(--ink);color:#fff}.ph .btn.q{background:var(--wash);color:var(--ink);backdrop-filter:none}
+.stage+.sum{margin-top:16px}
